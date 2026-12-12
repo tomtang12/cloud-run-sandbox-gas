@@ -1,0 +1,22 @@
+{
+  "name": "cad-flow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloud Run service: DWG/DXF import -> JSCAD 3D -> 2D projection verified against the original drawing. XState v5 flow with dynamic actors, snapshots in Google Cloud Storage, json-rules-engine verification gates, Prefect orchestration.",
+  "type": "commonjs",
+  "main": "src/runner.js",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "kbase": "node tools/kbase-verify.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@google-cloud/storage": "^7.14.0",
+    "@jscad/modeling": "2.13.0",
+    "json-rules-engine": "7.3.1",
+    "xstate": "5.33.5"
+  }
+}

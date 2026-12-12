@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Deploy cad-flow to Cloud Run with a private GCS bucket as the XState actor store.
+#
+#   PROJECT_ID=my-proj [REGION=asia-east1] [SERVICE=cad-flow] [BUCKET=my-proj-cad-flow] \
+#   [CADCRAFT_PKG=/path/to/@getcadcraft/mcp] bash cad_flow/deploy.sh
+#
+# Creates (idempotent): the bucket (uniform access, public access prevention, 30-day lifecycle on claims/),
+# a runtime service account with roles/storage.objectUser on that bucket ONLY, and a private Cloud Run service.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+PROJECT_ID=${PROJECT_ID:?set PROJECT_ID}
+REGION=${REGION:-asia-east1}
+SERVICE=${SERVICE:-cad-flow}
+BUCKET=${BUCKET:-${PROJECT_ID}-cad-flow}
+SA_NAME=${SA_NAME:-cad-flow-runtime}
+SA="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com storage.googleapis.com --project "$PROJECT_ID"
+
+if ! gcloud storage buckets describe "gs://${BUCKET}" --project "$PROJECT_ID" >/dev/null 2>&1; then
+  gcloud storage buckets create "gs://${BUCKET}" --project "$PROJECT_ID" --location "$REGION" \
+    --uniform-bucket-level-access --public-access-prevention
+fi
+
+if ! gcloud iam service-accounts describe "$SA" --project "$PROJECT_ID" >/dev/null 2>&1; then
+  gcloud iam service-accounts create "$SA_NAME" --project "$PROJECT_ID" --display-name "cad-flow runtime"
+fi
+gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" --member "serviceAccount:${SA}" --role roles/storage.objectUser >/dev/null
+
+# DWG support: vendor the CadCraft engine into the image (not committed: 73 MB)
+if [ -n "${CADCRAFT_PKG:-}" ]; then
+  rm -rf vendor/cadcraft && cp -r "$CADCRAFT_PKG" vendor/cadcraft
+fi
+
+gcloud run deploy "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --source . \
+  --service-account "$SA" \
+  --cpu 2 --memory 2Gi --concurrency 4 --timeout 300 \
+  --min-instances 0 --max-instances 10 --cpu-boost \
+  --no-allow-unauthenticated \
+  --set-env-vars "STORE_URL=gs://${BUCKET}/cad-flow,MAX_BODY_MB=32"
+
+URL=$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
+echo "cad-flow: ${URL}"
+echo "store:    gs://${BUCKET}/cad-flow"
+echo "smoke:    curl -s -H \"Authorization: Bearer \$(gcloud auth print-identity-token)\" ${URL}/healthz"

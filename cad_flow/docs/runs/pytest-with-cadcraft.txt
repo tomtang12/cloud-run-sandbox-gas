@@ -1,0 +1,10 @@
+platform win32 -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- C:\work\cf\cloud-run-sandbox-gas\cad_flow\.venv\Scripts\python.exe
+orchestrator/tests/test_cad_flows.py::test_load_job_inlines_local_drawings_and_keeps_gs_uris PASSED [ 12%]
+orchestrator/tests/test_cad_flows.py::test_batch_fan_out_counts_alerts_and_report PASSED [ 25%]
+orchestrator/tests/test_cad_flows.py::test_transient_503_is_retried_then_succeeds PASSED [ 37%]
+orchestrator/tests/test_cad_flows.py::test_retries_exhausted_becomes_failed_row PASSED [ 50%]
+orchestrator/tests/test_cad_flows.py::test_review_flow_approve_reject_and_missing PASSED [ 62%]
+orchestrator/tests/test_cad_flows.py::test_auth_sends_google_id_token_for_the_service_audience PASSED [ 75%]
+orchestrator/tests/test_cad_flows.py::test_network_error_is_transient PASSED [ 87%]
+orchestrator/tests/test_e2e_real_service.py::test_prefect_batch_against_real_service_then_review_on_other_instance PASSED [100%]
+============================= 8 passed in 58.83s ==============================

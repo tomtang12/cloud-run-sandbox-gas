@@ -1,0 +1,304 @@
+{
+  "name": "verify-2d-vs-original",
+  "description": "json-rules-engine rules: JSCAD model (projected back to 2D) vs the original DWG/DXF section. Each rule raises fail (hard stop) or review (human gate). No rule fired = pass. Thresholds are data: edit here, the tests in test/verify.test.js pin the behaviour.",
+  "params": {
+    "anchorTol_mm": 0.05,
+    "densities_g_cm3": {
+      "AL6063-T5": 2.7,
+      "AL6061-T6": 2.7,
+      "SS304": 7.93,
+      "Q235": 7.85
+    }
+  },
+  "attributes": [
+    {
+      "name": "areaRelDiff",
+      "type": "number"
+    },
+    {
+      "name": "bboxDiffMax_mm",
+      "type": "number"
+    },
+    {
+      "name": "cavityDelta",
+      "type": "number"
+    },
+    {
+      "name": "volumeRelDiff",
+      "type": "number"
+    },
+    {
+      "name": "dimValueMismatch",
+      "type": "number"
+    },
+    {
+      "name": "dimUnanchored",
+      "type": "number"
+    },
+    {
+      "name": "dimCount",
+      "type": "number"
+    },
+    {
+      "name": "dimDetachedInDrawing",
+      "type": "number"
+    },
+    {
+      "name": "kgPerMRelDiff",
+      "type": "number"
+    },
+    {
+      "name": "droppedEntities",
+      "type": "number"
+    },
+    {
+      "name": "capsMismatch",
+      "type": "number"
+    }
+  ],
+  "decisions": [
+    {
+      "name": "projected area differs from the drawing by more than 0.5 %",
+      "conditions": {
+        "all": [
+          {
+            "fact": "areaRelDiff",
+            "operator": "greaterThan",
+            "value": 0.005
+          }
+        ]
+      },
+      "event": {
+        "type": "fail",
+        "params": {
+          "code": "V_AREA_MISMATCH",
+          "fact": "areaRelDiff"
+        }
+      }
+    },
+    {
+      "name": "projected area drifts 0.1 %..0.5 % (arc tessellation, near-degenerate loops)",
+      "conditions": {
+        "all": [
+          {
+            "fact": "areaRelDiff",
+            "operator": "greaterThan",
+            "value": 0.001
+          },
+          {
+            "fact": "areaRelDiff",
+            "operator": "lessThanInclusive",
+            "value": 0.005
+          }
+        ]
+      },
+      "event": {
+        "type": "review",
+        "params": {
+          "code": "V_AREA_DRIFT",
+          "fact": "areaRelDiff"
+        }
+      }
+    },
+    {
+      "name": "projected bounding box differs from the drawing extents by more than 0.05 mm",
+      "conditions": {
+        "all": [
+          {
+            "fact": "bboxDiffMax_mm",
+            "operator": "greaterThan",
+            "value": 0.05
+          }
+        ]
+      },
+      "event": {
+        "type": "fail",
+        "params": {
+          "code": "V_BBOX_MISMATCH",
+          "fact": "bboxDiffMax_mm"
+        }
+      }
+    },
+    {
+      "name": "the model has MORE cavities than the drawing",
+      "conditions": {
+        "all": [
+          {
+            "fact": "cavityDelta",
+            "operator": "greaterThan",
+            "value": 0
+          }
+        ]
+      },
+      "event": {
+        "type": "fail",
+        "params": {
+          "code": "V_CAVITY_MISMATCH",
+          "fact": "cavityDelta"
+        }
+      }
+    },
+    {
+      "name": "the model has fewer cavities AND a different area: a cavity was lost",
+      "conditions": {
+        "all": [
+          {
+            "fact": "cavityDelta",
+            "operator": "lessThan",
+            "value": 0
+          },
+          {
+            "fact": "areaRelDiff",
+            "operator": "greaterThan",
+            "value": 0.001
+          }
+        ]
+      },
+      "event": {
+        "type": "fail",
+        "params": {
+          "code": "V_CAVITY_MISMATCH",
+          "fact": "cavityDelta"
+        }
+      }
+    },
+    {
+      "name": "the model has fewer cavities with the same area: cavities in the drawing are split by a zero-thickness line (merged in the solid)",
+      "conditions": {
+        "all": [
+          {
+            "fact": "cavityDelta",
+            "operator": "lessThan",
+            "value": 0
+          },
+          {
+            "fact": "areaRelDiff",
+            "operator": "lessThanInclusive",
+            "value": 0.001
+          }
+        ]
+      },
+      "event": {
+        "type": "review",
+        "params": {
+          "code": "V_CAVITY_ZERO_WALL",
+          "fact": "cavityDelta"
+        }
+      }
+    },
+    {
+      "name": "solid volume differs from section area x length by more than 0.1 %",
+      "conditions": {
+        "all": [
+          {
+            "fact": "volumeRelDiff",
+            "operator": "greaterThan",
+            "value": 0.001
+          }
+        ]
+      },
+      "event": {
+        "type": "fail",
+        "params": {
+          "code": "V_VOLUME_MISMATCH",
+          "fact": "volumeRelDiff"
+        }
+      }
+    },
+    {
+      "name": "the two end caps of the solid disagree (not a straight prism)",
+      "conditions": {
+        "all": [
+          {
+            "fact": "capsMismatch",
+            "operator": "greaterThan",
+            "value": 0
+          }
+        ]
+      },
+      "event": {
+        "type": "fail",
+        "params": {
+          "code": "V_CAPS_MISMATCH",
+          "fact": "capsMismatch"
+        }
+      }
+    },
+    {
+      "name": "a drawing dimension disagrees with the model (value vs measured span)",
+      "conditions": {
+        "all": [
+          {
+            "fact": "dimValueMismatch",
+            "operator": "greaterThan",
+            "value": 0
+          }
+        ]
+      },
+      "event": {
+        "type": "review",
+        "params": {
+          "code": "V_DIM_VALUE",
+          "fact": "dimValueMismatch"
+        }
+      }
+    },
+    {
+      "name": "a dimension attached to the drawing geometry is not on the model outline",
+      "conditions": {
+        "all": [
+          {
+            "fact": "dimUnanchored",
+            "operator": "greaterThan",
+            "value": 0
+          }
+        ]
+      },
+      "event": {
+        "type": "review",
+        "params": {
+          "code": "V_DIM_UNANCHORED",
+          "fact": "dimUnanchored"
+        }
+      }
+    },
+    {
+      "name": "declared kg/m differs from the model by more than 2 %",
+      "conditions": {
+        "all": [
+          {
+            "fact": "kgPerMRelDiff",
+            "operator": "greaterThan",
+            "value": 0.02
+          }
+        ]
+      },
+      "event": {
+        "type": "review",
+        "params": {
+          "code": "V_KGPM_DECLARED",
+          "fact": "kgPerMRelDiff"
+        }
+      }
+    },
+    {
+      "name": "the importer dropped entities it could not use",
+      "conditions": {
+        "all": [
+          {
+            "fact": "droppedEntities",
+            "operator": "greaterThan",
+            "value": 0
+          }
+        ]
+      },
+      "event": {
+        "type": "review",
+        "params": {
+          "code": "V_DROPPED_ENTITIES",
+          "fact": "droppedEntities"
+        }
+      }
+    }
+  ]
+}

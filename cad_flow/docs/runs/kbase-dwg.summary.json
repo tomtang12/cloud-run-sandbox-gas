@@ -1,0 +1,17 @@
+{
+  "total": 53,
+  "ms": 5037,
+  "counts": {
+    "done_pass": 45,
+    "awaitingReview": 4,
+    "failed_verify": 0,
+    "failed_import": 4
+  },
+  "referenceAgreement": {
+    "withReference": 53,
+    "ambiguousInReference": 2,
+    "ambiguousAndFailedClosed": 2,
+    "resolvedAndAreaWithin0_1pct": 49,
+    "maxRefAreaRelDiff": 0.0004331525699122381
+  }
+}

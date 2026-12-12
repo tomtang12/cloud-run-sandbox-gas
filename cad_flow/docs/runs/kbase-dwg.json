@@ -1,0 +1,1053 @@
+{
+  "schema": "cad-flow/kbase-report@1",
+  "dir": "kbase",
+  "total": 53,
+  "ms": 5037,
+  "counts": {
+    "done_pass": 45,
+    "awaitingReview": 4,
+    "failed_verify": 0,
+    "failed_import": 4
+  },
+  "referenceAgreement": {
+    "withReference": 53,
+    "ambiguousInReference": 2,
+    "ambiguousAndFailedClosed": 2,
+    "resolvedAndAreaWithin0_1pct": 49,
+    "maxRefAreaRelDiff": 0.0004331525699122381
+  },
+  "rows": [
+    {
+      "file": "1001.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 1693,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 612,
+        "model": 612
+      },
+      "kgPerM": 1.6524,
+      "reference": {
+        "area_mm2": 612,
+        "kg_per_m": 1.6524,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0
+    },
+    {
+      "file": "1002.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 74,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 588,
+        "model": 588
+      },
+      "kgPerM": 1.5876,
+      "reference": {
+        "area_mm2": 588,
+        "kg_per_m": 1.5876,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0
+    },
+    {
+      "file": "1003.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 51,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 564,
+        "model": 564
+      },
+      "kgPerM": 1.5228,
+      "reference": {
+        "area_mm2": 564,
+        "kg_per_m": 1.5228,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0
+    },
+    {
+      "file": "1009A(偏心式).dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 107,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 492.250778,
+        "model": 492.213963
+      },
+      "kgPerM": 1.329077,
+      "reference": {
+        "area_mm2": 492.2508,
+        "kg_per_m": 1.3291,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.0000748338042315994
+    },
+    {
+      "file": "7001.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 101,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 296.666422,
+        "model": 296.638902
+      },
+      "kgPerM": 0.800999,
+      "reference": {
+        "area_mm2": 296.6689,
+        "kg_per_m": 0.801,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00010111609272166583
+    },
+    {
+      "file": "7002.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 63,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 447.865108,
+        "model": 447.837676
+      },
+      "kgPerM": 1.209236,
+      "reference": {
+        "area_mm2": 447.8665,
+        "kg_per_m": 1.2092,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.0000643584639618859
+    },
+    {
+      "file": "7cm門檻.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 50,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 260.570359,
+        "model": 260.544219
+      },
+      "kgPerM": 0.70354,
+      "reference": {
+        "area_mm2": 260.5777,
+        "kg_per_m": 0.7036,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00012848758738754224
+    },
+    {
+      "file": "GS-h型間距軌道.dwg",
+      "status": "failed",
+      "verdict": null,
+      "ms": 61,
+      "error": "E_UNKNOWN_DWG_PATTERN",
+      "reference": {
+        "ambiguous": true,
+        "area_mm2": null
+      }
+    },
+    {
+      "file": "GS緩衝軌道.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 79,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 248.246983,
+        "model": 248.245508
+      },
+      "kgPerM": 0.670267,
+      "reference": {
+        "area_mm2": 248.2349,
+        "kg_per_m": 0.6702,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.000042733717136432566
+    },
+    {
+      "file": "GS間距軌道.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 101,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 329.397309,
+        "model": 329.405206
+      },
+      "kgPerM": 0.889373,
+      "reference": {
+        "area_mm2": 329.3923,
+        "kg_per_m": 0.8894,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.000039181243763268315
+    },
+    {
+      "file": "H12.dwg",
+      "status": "failed",
+      "verdict": null,
+      "ms": 42,
+      "error": "E_UNKNOWN_DWG_PATTERN",
+      "reference": {
+        "ambiguous": true,
+        "area_mm2": null
+      }
+    },
+    {
+      "file": "H14.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 84,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 77.577494,
+        "model": 77.574862
+      },
+      "kgPerM": 0.209459,
+      "reference": {
+        "area_mm2": 77.5775,
+        "kg_per_m": 0.2095,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00003400470497250596
+    },
+    {
+      "file": "H20.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 47,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 116.576576,
+        "model": 116.581918
+      },
+      "kgPerM": 0.314757,
+      "reference": {
+        "area_mm2": 116.5852,
+        "kg_per_m": 0.3148,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.000028151086072663383
+    },
+    {
+      "file": "K1.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 71,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 261.834737,
+        "model": 261.903613
+      },
+      "kgPerM": 0.706954,
+      "reference": {
+        "area_mm2": 261.8347,
+        "kg_per_m": 0.707,
+        "cavities": 2,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.0002631927700950604
+    },
+    {
+      "file": "K11.dwg",
+      "status": "awaitingReview",
+      "verdict": "review",
+      "ms": 54,
+      "error": null,
+      "findings": [
+        "V_CAVITY_ZERO_WALL"
+      ],
+      "area": {
+        "drawing": 157.016634,
+        "model": 156.972407
+      },
+      "kgPerM": 0.423945,
+      "reference": {
+        "area_mm2": 157.0246,
+        "kg_per_m": 0.424,
+        "cavities": 2,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.0003323874093612618
+    },
+    {
+      "file": "K12.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 41,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 307.128658,
+        "model": 307.113667
+      },
+      "kgPerM": 0.829247,
+      "reference": {
+        "area_mm2": 307.1253,
+        "kg_per_m": 0.8292,
+        "cavities": 2,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.000037877048878619587
+    },
+    {
+      "file": "K13.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 65,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 313.823456,
+        "model": 313.760051
+      },
+      "kgPerM": 0.847323,
+      "reference": {
+        "area_mm2": 313.8309,
+        "kg_per_m": 0.8473,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00022575533511840203
+    },
+    {
+      "file": "K1L.dwg",
+      "status": "failed",
+      "verdict": null,
+      "ms": 45,
+      "error": "E_UNKNOWN_DWG_PATTERN",
+      "reference": {
+        "ambiguous": false,
+        "area_mm2": null
+      }
+    },
+    {
+      "file": "K1Y.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 53,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 310.543382,
+        "model": 310.630071
+      },
+      "kgPerM": 0.838467,
+      "reference": {
+        "area_mm2": 310.5385,
+        "kg_per_m": 0.8385,
+        "cavities": 2,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.0002948780908002957
+    },
+    {
+      "file": "K2.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 65,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 238.52968,
+        "model": 238.530836
+      },
+      "kgPerM": 0.64403,
+      "reference": {
+        "area_mm2": 238.5295,
+        "kg_per_m": 0.644,
+        "cavities": 2,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.000005600984364536403
+    },
+    {
+      "file": "K3.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 35,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 186.265143,
+        "model": 186.246893
+      },
+      "kgPerM": 0.502916,
+      "reference": {
+        "area_mm2": 186.2794,
+        "kg_per_m": 0.503,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00017450668189831838
+    },
+    {
+      "file": "K5.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 47,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 261.205358,
+        "model": 261.093933
+      },
+      "kgPerM": 0.705254,
+      "reference": {
+        "area_mm2": 261.2054,
+        "kg_per_m": 0.7053,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.0004267407947921622
+    },
+    {
+      "file": "K6N.dwg",
+      "status": "awaitingReview",
+      "verdict": "review",
+      "ms": 53,
+      "error": null,
+      "findings": [
+        "V_CAVITY_ZERO_WALL"
+      ],
+      "area": {
+        "drawing": 389.827151,
+        "model": 389.787921
+      },
+      "kgPerM": 1.052533,
+      "reference": {
+        "area_mm2": 389.8256,
+        "kg_per_m": 1.0525,
+        "cavities": 4,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00009665604311267796
+    },
+    {
+      "file": "K8.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 47,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 361.904935,
+        "model": 361.993961
+      },
+      "kgPerM": 0.977143,
+      "reference": {
+        "area_mm2": 361.9049,
+        "kg_per_m": 0.9771,
+        "cavities": 2,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00024608951136062307
+    },
+    {
+      "file": "K9.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 50,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 283.781862,
+        "model": 283.812091
+      },
+      "kgPerM": 0.766211,
+      "reference": {
+        "area_mm2": 283.7819,
+        "kg_per_m": 0.7662,
+        "cavities": 2,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00010638803954727936
+    },
+    {
+      "file": "P1.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 24,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 177.920631,
+        "model": 177.918391
+      },
+      "kgPerM": 0.480386,
+      "reference": {
+        "area_mm2": 177.9206,
+        "kg_per_m": 0.4804,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.000012415650576681205
+    },
+    {
+      "file": "P2.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 24,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 206.572355,
+        "model": 206.577723
+      },
+      "kgPerM": 0.557745,
+      "reference": {
+        "area_mm2": 206.6355,
+        "kg_per_m": 0.5579,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.0002796082957672604
+    },
+    {
+      "file": "P5.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 79,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 128.235282,
+        "model": 128.230182
+      },
+      "kgPerM": 0.346235,
+      "reference": {
+        "area_mm2": 128.2353,
+        "kg_per_m": 0.3462,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.000039911007343389444
+    },
+    {
+      "file": "P6.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 66,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 108.555005,
+        "model": 108.544914
+      },
+      "kgPerM": 0.293099,
+      "reference": {
+        "area_mm2": 108.555,
+        "kg_per_m": 0.2931,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00009291142738704941
+    },
+    {
+      "file": "P7.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 164,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 138.254633,
+        "model": 138.247257
+      },
+      "kgPerM": 0.373288,
+      "reference": {
+        "area_mm2": 138.2546,
+        "kg_per_m": 0.3733,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.000053112156847006055
+    },
+    {
+      "file": "SISCO緩衝軌道.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 65,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 216.562299,
+        "model": 216.553888
+      },
+      "kgPerM": 0.584718,
+      "reference": {
+        "area_mm2": 216.563,
+        "kg_per_m": 0.5847,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.000042075516131507114
+    },
+    {
+      "file": "VILLES緩衝軌道.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 77,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 225.047764,
+        "model": 225.020962
+      },
+      "kgPerM": 0.607629,
+      "reference": {
+        "area_mm2": 225.0478,
+        "kg_per_m": 0.6076,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00011925466500893553
+    },
+    {
+      "file": "上橫料.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 67,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 225.945739,
+        "model": 225.939504
+      },
+      "kgPerM": 0.610053,
+      "reference": {
+        "area_mm2": 225.9457,
+        "kg_per_m": 0.6101,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.000027422517888096763
+    },
+    {
+      "file": "下橫料.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 63,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 199.914153,
+        "model": 199.897064
+      },
+      "kgPerM": 0.539768,
+      "reference": {
+        "area_mm2": 199.9172,
+        "kg_per_m": 0.5398,
+        "cavities": 2,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00010072169878333592
+    },
+    {
+      "file": "壓條.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 84,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 77,
+        "model": 77
+      },
+      "kgPerM": 0.2079,
+      "reference": {
+        "area_mm2": 77,
+        "kg_per_m": 0.2079,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0
+    },
+    {
+      "file": "外蓋.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 94,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 239.489082,
+        "model": 239.42606
+      },
+      "kgPerM": 0.646621,
+      "reference": {
+        "area_mm2": 239.4891,
+        "kg_per_m": 0.6466,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00026322701116669137
+    },
+    {
+      "file": "層板加強條.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 56,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 133.277319,
+        "model": 133.248437
+      },
+      "kgPerM": 0.359849,
+      "reference": {
+        "area_mm2": 133.2773,
+        "kg_per_m": 0.3598,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00021656351081542915
+    },
+    {
+      "file": "嵌入式上軌.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 38,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 30.24,
+        "model": 30.24
+      },
+      "kgPerM": 0.081648,
+      "reference": {
+        "area_mm2": 30.24,
+        "kg_per_m": 0.0816,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0
+    },
+    {
+      "file": "嵌入式下軌.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 40,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 38.222168,
+        "model": 38.219927
+      },
+      "kgPerM": 0.1032,
+      "reference": {
+        "area_mm2": 38.2222,
+        "kg_per_m": 0.1032,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.000059468057830329284
+    },
+    {
+      "file": "快拆式懸吊軌道-標準ㄇ型.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 67,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 189.80623,
+        "model": 189.888315
+      },
+      "kgPerM": 0.512477,
+      "reference": {
+        "area_mm2": 189.8061,
+        "kg_per_m": 0.5125,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.0004331525699122381
+    },
+    {
+      "file": "快拆式間距懸吊軌道.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 94,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 233.827836,
+        "model": 233.916437
+      },
+      "kgPerM": 0.631335,
+      "reference": {
+        "area_mm2": 233.8373,
+        "kg_per_m": 0.6314,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.0003384276161245571
+    },
+    {
+      "file": "新K6.dwg",
+      "status": "awaitingReview",
+      "verdict": "review",
+      "ms": 34,
+      "error": null,
+      "findings": [
+        "V_CAVITY_ZERO_WALL"
+      ],
+      "area": {
+        "drawing": 398.081836,
+        "model": 398.048128
+      },
+      "kgPerM": 1.074821,
+      "reference": {
+        "area_mm2": 398.0819,
+        "kg_per_m": 1.0748,
+        "cavities": 4,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00008483681373104133
+    },
+    {
+      "file": "新K6_2.dwg",
+      "status": "awaitingReview",
+      "verdict": "review",
+      "ms": 34,
+      "error": null,
+      "findings": [
+        "V_CAVITY_ZERO_WALL"
+      ],
+      "area": {
+        "drawing": 380.474208,
+        "model": 380.430466
+      },
+      "kgPerM": 1.02728,
+      "reference": {
+        "area_mm2": 380.4727,
+        "kg_per_m": 1.0273,
+        "cavities": 4,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.0001110040221018507
+    },
+    {
+      "file": "新P3.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 44,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 295.428073,
+        "model": 295.465003
+      },
+      "kgPerM": 0.797656,
+      "reference": {
+        "area_mm2": 295.4281,
+        "kg_per_m": 0.7977,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00012491364227049524
+    },
+    {
+      "file": "落地平貼上三軌.dwg",
+      "status": "failed",
+      "verdict": null,
+      "ms": 30,
+      "error": "E_UNKNOWN_DWG_PATTERN",
+      "reference": {
+        "ambiguous": false,
+        "area_mm2": null
+      }
+    },
+    {
+      "file": "落地平貼上單軌.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 45,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 158.559649,
+        "model": 158.574398
+      },
+      "kgPerM": 0.428111,
+      "reference": {
+        "area_mm2": 158.5596,
+        "kg_per_m": 0.4281,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00009332768246144156
+    },
+    {
+      "file": "落地平貼上雙軌.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 38,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 235.789388,
+        "model": 235.765844
+      },
+      "kgPerM": 0.636631,
+      "reference": {
+        "area_mm2": 235.7894,
+        "kg_per_m": 0.6366,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00009990270979108244
+    },
+    {
+      "file": "落地平貼下三軌.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 36,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 277.468985,
+        "model": 277.441543
+      },
+      "kgPerM": 0.749166,
+      "reference": {
+        "area_mm2": 277.469,
+        "kg_per_m": 0.7492,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00009895519859865379
+    },
+    {
+      "file": "落地平貼下單軌.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 37,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 78.07616,
+        "model": 78.06106
+      },
+      "kgPerM": 0.210806,
+      "reference": {
+        "area_mm2": 78.0763,
+        "kg_per_m": 0.2108,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00019519367592990054
+    },
+    {
+      "file": "落地平貼下雙軌.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 32,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 183.745025,
+        "model": 183.726961
+      },
+      "kgPerM": 0.496112,
+      "reference": {
+        "area_mm2": 183.7427,
+        "kg_per_m": 0.4961,
+        "cavities": 0,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00008565782477358184
+    },
+    {
+      "file": "落地式上橫.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 44,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 329.499147,
+        "model": 329.493336
+      },
+      "kgPerM": 0.889648,
+      "reference": {
+        "area_mm2": 329.4991,
+        "kg_per_m": 0.8896,
+        "cavities": 2,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.000017493219253100278
+    },
+    {
+      "file": "落地式下橫.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 24,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 269.056101,
+        "model": 269.035492
+      },
+      "kgPerM": 0.726451,
+      "reference": {
+        "area_mm2": 269.0561,
+        "kg_per_m": 0.7265,
+        "cavities": 1,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00007659369179899052
+    },
+    {
+      "file": "ｈ型間距快拆懸吊軌道.dwg",
+      "status": "done",
+      "verdict": "pass",
+      "ms": 98,
+      "error": null,
+      "findings": [],
+      "area": {
+        "drawing": 405.254427,
+        "model": 405.357693
+      },
+      "kgPerM": 1.094187,
+      "reference": {
+        "area_mm2": 405.2086,
+        "kg_per_m": 1.0941,
+        "cavities": 4,
+        "ambiguous": false
+      },
+      "refAreaRelDiff": 0.00036794135168896587
+    }
+  ]
+}

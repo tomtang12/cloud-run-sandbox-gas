@@ -1,0 +1,107 @@
+{
+ "1001": {
+  "code": "1001",
+  "label": "1001",
+  "series": "散置",
+  "width_mm": 102,
+  "height_mm": 67,
+  "dims": [
+   "43",
+   "102"
+  ],
+  "area_mm2": 612,
+  "kg_per_m": 1.6524,
+  "cavities": 1,
+  "closed": true,
+  "ambiguous": false,
+  "material_faces": 1,
+  "notes": []
+ },
+ "K1": {
+  "code": "K1",
+  "label": "K1",
+  "series": "鋁框隔間門｜Ｋ系列料型",
+  "width_mm": 30,
+  "height_mm": 32,
+  "dims": [
+   "30",
+   "32"
+  ],
+  "area_mm2": 261.8347,
+  "kg_per_m": 0.707,
+  "cavities": 2,
+  "closed": true,
+  "ambiguous": false,
+  "material_faces": 1,
+  "notes": []
+ },
+ "H12": {
+  "code": "H12",
+  "label": "H12",
+  "series": "鋁框隔間門｜快拆軌道",
+  "width_mm": 25.7184,
+  "height_mm": 15.7767,
+  "dims": [
+   "22",
+   "12"
+  ],
+  "area_mm2": null,
+  "kg_per_m": null,
+  "cavities": null,
+  "closed": false,
+  "ambiguous": true,
+  "material_faces": 8,
+  "notes": []
+ },
+ "K9": {
+  "code": "K9",
+  "label": "K9",
+  "series": "鋁框隔間門｜Ｋ系列料型",
+  "width_mm": 32,
+  "height_mm": 31.9997,
+  "dims": [
+   "32",
+   "32"
+  ],
+  "area_mm2": 283.7819,
+  "kg_per_m": 0.7662,
+  "cavities": 2,
+  "closed": true,
+  "ambiguous": false,
+  "material_faces": 1,
+  "notes": []
+ },
+ "7cm門檻": {
+  "code": "7cm門檻",
+  "label": "7cm門檻",
+  "series": "散置",
+  "width_mm": 68.9088,
+  "height_mm": 25.2,
+  "dims": [],
+  "area_mm2": 260.5777,
+  "kg_per_m": 0.7036,
+  "cavities": 0,
+  "closed": true,
+  "ambiguous": false,
+  "material_faces": 1,
+  "notes": []
+ },
+ "K11": {
+  "code": "K11",
+  "label": "K11",
+  "series": "鋁框隔間門｜Ｋ系列料型",
+  "width_mm": 30.9995,
+  "height_mm": 20,
+  "dims": [
+   "20",
+   "31"
+  ],
+  "area_mm2": 157.0246,
+  "kg_per_m": 0.424,
+  "cavities": 2,
+  "closed": true,
+  "ambiguous": false,
+  "material_faces": 1,
+  "notes": []
+ }
+}
