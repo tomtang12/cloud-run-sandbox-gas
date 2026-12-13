@@ -1,0 +1,152 @@
+name: cad-flow deploy
+
+# Push a tag cad-flow-v* (or run manually) -> test -> build ONE image -> Cloud Run and/or Alibaba Cloud FC.
+# Setup (once): cad_flow/docs/DEPLOY-cloudrun-vs-aliyun-fc.md section 7.
+#
+#   Cloud Run  vars:    GCP_PROJECT_ID, GCP_REGION (default asia-east1), CAD_FLOW_BUCKET (default <project>-cad-flow)
+#              secrets: GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SA
+#   FC         vars:    FC_ENABLED=true, ALIYUN_REGION (default cn-hangzhou), ACR_NAMESPACE, ALIYUN_UID, OSS_BUCKET
+#              secrets: ALIYUN_ACCESS_KEY_ID, ALIYUN_ACCESS_KEY_SECRET, ACR_USERNAME, ACR_PASSWORD, CAD_FLOW_TOKEN
+
+on:
+  push:
+    tags: ['cad-flow-v*']
+  workflow_dispatch:
+    inputs:
+      target:
+        description: where to deploy
+        type: choice
+        options: [cloudrun, fc, both]
+        default: cloudrun
+
+permissions:
+  contents: read
+  id-token: write          # Workload Identity Federation (no GCP key stored in GitHub)
+
+concurrency:
+  group: cad-flow-deploy
+  cancel-in-progress: false
+
+env:
+  CADCRAFT_VERSION: 0.13.0  # DWG engine, public npm @getcadcraft/mcp (Apache-2.0); same version the tests ran with
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: cad_flow } }
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: cad_flow/package-lock.json }
+      - run: npm ci
+      - name: Fetch CadCraft (DWG tests run instead of skip)
+        run: |
+          npm pack "@getcadcraft/mcp@${CADCRAFT_VERSION}" --silent
+          mkdir -p vendor/cadcraft && tar xzf getcadcraft-mcp-*.tgz -C vendor/cadcraft --strip-components 1 && rm getcadcraft-mcp-*.tgz
+      - run: npm test
+      - id: tag
+        run: echo "tag=${GITHUB_REF_NAME//\//-}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+  cloudrun:
+    needs: test
+    if: vars.GCP_PROJECT_ID != '' && (github.event_name == 'push' || inputs.target != 'fc')
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION || 'asia-east1' }}
+      BUCKET: ${{ vars.CAD_FLOW_BUCKET || format('{0}-cad-flow', vars.GCP_PROJECT_ID) }}
+      TAG: ${{ needs.test.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Vendor CadCraft
+        run: |
+          npm pack "@getcadcraft/mcp@${CADCRAFT_VERSION}" --silent
+          mkdir -p cad_flow/vendor/cadcraft && tar xzf getcadcraft-mcp-*.tgz -C cad_flow/vendor/cadcraft --strip-components 1
+      - name: Build and push image
+        run: |
+          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/cad-flow/cad-flow:${TAG}"
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" -q
+          docker build -t "$IMAGE" cad_flow
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+      - name: Deploy (new revision, no traffic yet)
+        run: |
+          gcloud run deploy cad-flow --project "$PROJECT_ID" --region "$REGION" --image "$IMAGE" \
+            --service-account "cad-flow-runtime@${PROJECT_ID}.iam.gserviceaccount.com" \
+            --cpu 2 --memory 2Gi --concurrency 4 --timeout 300 --min-instances 0 --max-instances 10 --cpu-boost \
+            --no-allow-unauthenticated \
+            --update-env-vars "STORE_URL=gs://${BUCKET}/cad-flow,MAX_BODY_MB=32" \
+            --no-traffic --tag "canary"
+      - name: Resolve URLs
+        run: |
+          SVC_URL=$(gcloud run services describe cad-flow --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
+          echo "SVC_URL=$SVC_URL" >> "$GITHUB_ENV"
+          echo "CANARY_URL=${SVC_URL/https:\/\//https://canary---}" >> "$GITHUB_ENV"
+      - name: ID token for the private service
+        id: idtok
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SA }}
+          token_format: id_token
+          id_token_audience: ${{ env.SVC_URL }}
+          id_token_include_email: true
+      - name: Smoke test the canary (K1.dxf must pass), then shift traffic
+        env:
+          TOKEN: ${{ steps.idtok.outputs.id_token }}
+        run: |
+          B64=$(base64 -w0 cad_flow/test/fixtures/K1.dxf)
+          printf '{"jobId":"gh-smoke-%s","material":"AL6063-T5","length":1000,"declared":{"kgPerM":0.707},"sources":{"section":{"name":"K1.dxf","base64":"%s"}}}' "$GITHUB_RUN_ID" "$B64" > job.json
+          curl -fsS -H "Authorization: Bearer $TOKEN" "$CANARY_URL/healthz"; echo
+          code=$(curl -s -o out.json -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' --data-binary @job.json "$CANARY_URL/v1/jobs")
+          cat out.json; echo
+          test "$code" = 200
+          grep -q '"verdict":"pass"' out.json
+          gcloud run services update-traffic cad-flow --project "$PROJECT_ID" --region "$REGION" --to-latest
+          echo "deployed: $SVC_URL"
+
+  fc:
+    needs: test
+    if: vars.FC_ENABLED == 'true' && (github.event_name == 'push' || inputs.target != 'cloudrun')
+    runs-on: ubuntu-latest
+    environment: production-cn
+    env:
+      REGION: ${{ vars.ALIYUN_REGION || 'cn-hangzhou' }}
+      TAG: ${{ needs.test.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Vendor CadCraft
+        run: |
+          npm pack "@getcadcraft/mcp@${CADCRAFT_VERSION}" --silent
+          mkdir -p cad_flow/vendor/cadcraft && tar xzf getcadcraft-mcp-*.tgz -C cad_flow/vendor/cadcraft --strip-components 1
+      - uses: docker/login-action@v3
+        with:
+          registry: registry.${{ env.REGION }}.aliyuncs.com
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+      - name: Build and push image to ACR
+        run: |
+          IMAGE="registry.${REGION}.aliyuncs.com/${{ vars.ACR_NAMESPACE }}/cad-flow:${TAG}"
+          docker build -t "$IMAGE" cad_flow && docker push "$IMAGE"
+          # FC pulls over the VPC endpoint of the same region
+          echo "FC_IMAGE=registry-vpc.${REGION}.aliyuncs.com/${{ vars.ACR_NAMESPACE }}/cad-flow:${TAG}" >> "$GITHUB_ENV"
+      - name: Deploy with Serverless Devs (fc3)
+        env:
+          ALIYUN_UID: ${{ vars.ALIYUN_UID }}
+          OSS_BUCKET: ${{ vars.OSS_BUCKET }}
+          CAD_FLOW_TOKEN: ${{ secrets.CAD_FLOW_TOKEN }}
+          FC_REGION: ${{ env.REGION }}
+        run: |
+          npm i -g @serverless-devs/s
+          s config add --AccessKeyID '${{ secrets.ALIYUN_ACCESS_KEY_ID }}' --AccessKeySecret '${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}' -a default -f
+          cd cad_flow && s deploy -y -t s.yaml

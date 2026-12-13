@@ -1,0 +1,35 @@
+# Alibaba Cloud Function Compute 3.0 (custom container) for cad-flow. Used by `s deploy` (Serverless Devs, fc3 component)
+# locally or from .github/workflows/cad-flow-deploy.yml. Values come from environment variables.
+# NOTE: STORE_URL=oss:// needs src/store/oss.js (design in docs/DEPLOY-cloudrun-vs-aliyun-fc.md 3.2) — not implemented yet.
+edition: 3.0.0
+name: cad-flow
+access: default
+resources:
+  cad-flow:
+    component: fc3
+    props:
+      region: ${env('FC_REGION')}
+      functionName: cad-flow
+      runtime: custom-container
+      cpu: 2
+      memorySize: 2048
+      diskSize: 512
+      timeout: 300
+      instanceConcurrency: 4
+      role: acs:ram::${env('ALIYUN_UID')}:role/cad-flow-runtime
+      environmentVariables:
+        PORT: "8080"
+        STORE_URL: oss://${env('OSS_BUCKET')}/cad-flow
+        OSS_REGION: oss-${env('FC_REGION')}
+        OSS_INTERNAL: "1"
+        MAX_BODY_MB: "32"
+        CAD_FLOW_TOKEN: ${env('CAD_FLOW_TOKEN')}
+      customContainerConfig:
+        image: ${env('FC_IMAGE')}
+        port: 8080
+      triggers:
+        - triggerName: http
+          triggerType: http
+          triggerConfig:
+            authType: anonymous
+            methods: [GET, POST]

@@ -2,7 +2,7 @@
 # Deploy cad-flow to Cloud Run with a private GCS bucket as the XState actor store.
 #
 #   PROJECT_ID=my-proj [REGION=asia-east1] [SERVICE=cad-flow] [BUCKET=my-proj-cad-flow] \
-#   [CADCRAFT_PKG=/path/to/@getcadcraft/mcp] bash cad_flow/deploy.sh
+#   [CADCRAFT_PKG=/path/to/@getcadcraft/mcp | CADCRAFT_VERSION=0.13.0] bash cad_flow/deploy.sh
 #
 # Creates (idempotent): the bucket (uniform access, public access prevention, 30-day lifecycle on claims/),
 # a runtime service account with roles/storage.objectUser on that bucket ONLY, and a private Cloud Run service.
@@ -29,8 +29,14 @@ fi
 gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" --member "serviceAccount:${SA}" --role roles/storage.objectUser >/dev/null
 
 # DWG support: vendor the CadCraft engine into the image (not committed: 73 MB)
+#   CADCRAFT_PKG set      -> copy that folder
+#   otherwise             -> fetch @getcadcraft/mcp@${CADCRAFT_VERSION} (public npm, Apache-2.0) unless already vendored
+CADCRAFT_VERSION=${CADCRAFT_VERSION:-0.13.0}
 if [ -n "${CADCRAFT_PKG:-}" ]; then
   rm -rf vendor/cadcraft && cp -r "$CADCRAFT_PKG" vendor/cadcraft
+elif [ ! -f vendor/cadcraft/cli/headless/cad.mjs ]; then
+  npm pack "@getcadcraft/mcp@${CADCRAFT_VERSION}" --silent
+  mkdir -p vendor/cadcraft && tar xzf getcadcraft-mcp-*.tgz -C vendor/cadcraft --strip-components 1 && rm -f getcadcraft-mcp-*.tgz
 fi
 
 gcloud run deploy "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --source . \

@@ -72,7 +72,7 @@ python -m orchestrator.cad_flows --review K11-001 --decision APPROVE --by qa-lea
 node tools/kbase-verify.js --dir <dxf 或 dwg 資料夾> --ref _reference.json --out docs/runs/kbase.json
 
 # 部署（建立 bucket、只對該 bucket 有權限的服務帳號、私有 Cloud Run 服務）
-PROJECT_ID=my-proj CADCRAFT_PKG=/path/to/@getcadcraft/mcp bash deploy.sh
+PROJECT_ID=my-proj bash deploy.sh      # CadCraft 自動從 npm 取得；詳見 docs/DEPLOY-cloudrun-vs-aliyun-fc.md（Cloud Run / 阿里雲 FC / GitHub Actions）
 ```
 
 Google Workspace 端：`gas/CadImport.js`（`cadImportFromDrive(fileId, 1000)`、`cadReview(jobId, 'APPROVE')`）。

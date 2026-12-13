@@ -26,7 +26,11 @@ jobs:
           cache: npm
           cache-dependency-path: cad_flow/package-lock.json
       - run: npm ci
-      - name: Unit + integration tests (real-CadCraft DWG tests skip: engine not vendored in CI)
+      - name: Fetch CadCraft DWG engine (public npm, Apache-2.0) so the real-DWG tests run
+        run: |
+          npm pack "@getcadcraft/mcp@0.13.0" --silent
+          mkdir -p vendor/cadcraft && tar xzf getcadcraft-mcp-*.tgz -C vendor/cadcraft --strip-components 1 && rm getcadcraft-mcp-*.tgz
+      - name: Unit and integration tests
         run: npm test
 
   prefect:
