@@ -56,7 +56,7 @@ Prefect（orchestrator/cad_flows.py）      找工作、扇出、只重試暫時
 ```bash
 cd cad_flow
 npm ci
-npm test                                   # 112 項 node:test（沒有 CadCraft 時 3 項真實 DWG 測試會略過）
+npm test                                   # 116 項 node:test（沒有 CadCraft 時 3 項真實 DWG 測試會略過）
 CADCRAFT_PKG=/path/to/@getcadcraft/mcp npm test     # 含真實 DWG 轉換
 
 # Prefect（Python 3.12）
@@ -73,6 +73,7 @@ node tools/kbase-verify.js --dir <dxf 或 dwg 資料夾> --ref _reference.json -
 node tools/kbase-verify.js --sheet test/fixtures/Kbase.dwg --out docs/runs/kbase-sheet.json   # 一張圖多零件
 
 # 部署（建立 bucket、只對該 bucket 有權限的服務帳號、私有 Cloud Run 服務）
+PROJECT_ID=my-proj GH_REPO=owner/repo bash setup-github-cloudrun.sh   # GitHub Actions → Cloud Run 一次性設定（Cloud Shell）
 PROJECT_ID=my-proj bash deploy.sh      # CadCraft 自動從 npm 取得；詳見 docs/DEPLOY-cloudrun-vs-aliyun-fc.md（Cloud Run / 阿里雲 FC / GitHub Actions）
 ```
 

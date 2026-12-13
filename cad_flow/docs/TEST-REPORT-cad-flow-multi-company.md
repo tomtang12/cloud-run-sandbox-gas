@@ -9,8 +9,8 @@
 
 | 套件 | 模式 | 測試數 | 通過 | 失敗 | 略過 | 時間 |
 |---|---|---:|---:|---:|---:|---:|
-| Node `npm test` | CI（沒有 CadCraft） | 112 | 109 | 0 | 3 | 28.4 s |
-| Node `npm test` | `CADCRAFT_PKG` 已設定 | 112 | **112** | 0 | 0 | 33.6 s |
+| Node `npm test` | CI（沒有 CadCraft） | 116 | 113 | 0 | 3 | 66.5 s |
+| Node `npm test` | `CADCRAFT_PKG` 已設定 | 116 | **116** | 0 | 0 | 68.9 s |
 | pytest `orchestrator/tests` | CI | 10 | 10 | 0 | 0 | 67 s |
 | pytest `orchestrator/tests` | `CADCRAFT_PKG` 已設定 | 10 | 10 | 0 | 0 | 69 s |
 
@@ -37,6 +37,7 @@ CI 模式略過的 3 項都需要真實 DWG 轉檔：`dwg.test.js` 2 項和 `ass
 | `test/jscad.test.js` | 10 | 不變 | JSCAD 模型與投影 |
 | `test/store.test.js` | 8 | 不變 | store 合約、GCS 重試分類 |
 | `test/dwg.test.js` | 3 | 改 | 改用公司 API；真實 CadCraft 轉檔 |
+| `test/setup-script.test.js` | 4 | 新 | `setup-github-cloudrun.sh` 用假 gcloud／gh 執行：新專案建立的資源、重跑不重建（冪等）、WIF 只信任指定 repo、最小權限（無 owner／editor、無金鑰、無會刪資料的 lifecycle）、gh 未登入時只印出設定值、參數錯誤時不呼叫 gcloud |
 | `orchestrator/tests/test_cad_flows.py` | 9 | 改 | 公司路由、job 檔的 `companyId` 優先、組立 findings 告警、沒有公司 → 失敗列且不送請求、403 不重試 |
 | `orchestrator/tests/test_e2e_real_service.py` | 1 | 改 | Prefect → 真實 node 服務 ×2 instance（共用 store），審核在另一個 instance 恢復，`companies/acme/` 之外沒有任何資料 |
 
@@ -59,6 +60,7 @@ CI 模式略過的 3 項都需要真實 DWG 轉檔：`dwg.test.js` 2 項和 `ass
 | TTL 快取 | `config`：其他 instance 的修改在 TTL 後可見、自己的立即可見、resume 讀最新 |
 | dsd 唯讀 → recipe | `placement`：真實 K9_2F2S；`server`：MCP 預覽 → 寫入 → resolve |
 | 空間 recipe（rotateDeg、position、mirror） | `placement`：每個擺放 box = dsd `at` + `size`；鏡射保持 box；零件預設旋轉 |
+| GitHub Actions → Cloud Run 一次性設定 | `setup-script`：4 項（見上） |
 | 授權預設安全 | `server`：AUTH_MODE fail closed（Cloud Run → iam、本機 → none、FC 未設定 → 拒絕） |
 
 ## 4. 過程中發現並修正的問題

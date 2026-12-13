@@ -495,44 +495,26 @@ git push tag cad-flow-v*  ──►  test（npm ci → 從 npm 取得 CadCraft �
 
 ### 7.2 Cloud Run：一次性設定（約 10 分鐘）
 
-Workload Identity Federation（WIF）讓 GitHub 不需要保存任何 GCP 金鑰，是 Google 建議的做法。以下指令只需要執行一次，可以在 Cloud Shell 執行：
+Workload Identity Federation（WIF）讓 GitHub 不需要保存任何 GCP 金鑰，是 Google 建議的做法。所有雲端資源由 `cad_flow/setup-github-cloudrun.sh` 一次建立。這支腳本可以重複執行，每一步都會先檢查是否已存在。請在 **Cloud Shell** 執行（已內建 gcloud）：
 
 ```bash
-PROJECT_ID=<PROJECT_ID>; REGION=asia-east1; GH_REPO=<owner>/<repo>
-PROJECT_NUM=$(gcloud projects describe $PROJECT_ID --format 'value(projectNumber)')
-
-# (1) 第一次先執行 deploy.sh，建立 bucket、執行用服務帳號 cad-flow-runtime 和服務本身
-PROJECT_ID=$PROJECT_ID REGION=$REGION bash cad_flow/deploy.sh
-
-# (2) 建立 Artifact Registry 映像庫
-gcloud artifacts repositories create cad-flow --repository-format docker --location $REGION --project $PROJECT_ID
-
-# (3) 建立部署用服務帳號，只給需要的權限
-gcloud iam service-accounts create gh-deployer --project $PROJECT_ID
-DEPLOY_SA=gh-deployer@$PROJECT_ID.iam.gserviceaccount.com
-gcloud projects add-iam-policy-binding $PROJECT_ID --member serviceAccount:$DEPLOY_SA --role roles/run.admin
-gcloud artifacts repositories add-iam-policy-binding cad-flow --location $REGION --project $PROJECT_ID \
-  --member serviceAccount:$DEPLOY_SA --role roles/artifactregistry.writer
-gcloud iam service-accounts add-iam-policy-binding cad-flow-runtime@$PROJECT_ID.iam.gserviceaccount.com \
-  --member serviceAccount:$DEPLOY_SA --role roles/iam.serviceAccountUser      # 允許指定 runtime SA
-gcloud run services add-iam-policy-binding cad-flow --region $REGION --project $PROJECT_ID \
-  --member serviceAccount:$DEPLOY_SA --role roles/run.invoker                  # 允許 smoke test 呼叫
-gcloud iam service-accounts add-iam-policy-binding $DEPLOY_SA \
-  --member serviceAccount:$DEPLOY_SA --role roles/iam.serviceAccountTokenCreator # 允許簽發 ID token
-
-# (4) 建立 WIF pool 和 provider，只信任這個 repo
-gcloud iam workload-identity-pools create github --location global --project $PROJECT_ID
-gcloud iam workload-identity-pools providers create-oidc github --location global --project $PROJECT_ID \
-  --workload-identity-pool github --issuer-uri https://token.actions.githubusercontent.com \
-  --attribute-mapping google.subject=assertion.sub,attribute.repository=assertion.repository \
-  --attribute-condition "assertion.repository=='$GH_REPO'"
-gcloud iam service-accounts add-iam-policy-binding $DEPLOY_SA --project $PROJECT_ID \
-  --role roles/iam.workloadIdentityUser \
-  --member "principalSet://iam.googleapis.com/projects/$PROJECT_NUM/locations/global/workloadIdentityPools/github/attribute.repository/$GH_REPO"
-
-echo "GCP_WORKLOAD_IDENTITY_PROVIDER=projects/$PROJECT_NUM/locations/global/workloadIdentityPools/github/providers/github"
-echo "GCP_DEPLOY_SA=$DEPLOY_SA"
+git clone https://github.com/<owner>/<repo>.git && cd <repo>
+PROJECT_ID=<PROJECT_ID> GH_REPO=<owner>/<repo> REGION=asia-east1 \
+PLATFORM_ADMINS="you@example.com" bash cad_flow/setup-github-cloudrun.sh
 ```
+
+| 建立的資源 | 權限（最小權限） |
+|---|---|
+| API：run、artifactregistry、storage、iam、iamcredentials、sts | — |
+| bucket `gs://<PROJECT_ID>-cad-flow`（私有，uniform access） | — |
+| 執行用 SA `cad-flow-runtime` | 只對該 bucket 有 `storage.objectUser` |
+| Artifact Registry `<REGION>-docker.pkg.dev/<PROJECT_ID>/cad-flow` | — |
+| 部署用 SA `gh-deployer` | `run.admin`、`run.invoker`；只對該映像庫有 `artifactregistry.writer`；只能代表 `cad-flow-runtime`（`serviceAccountUser`）；對自己有 `serviceAccountTokenCreator`（smoke test 需要 ID token） |
+| WIF pool／provider `github` | `attribute-condition` 只信任 `assertion.repository == <owner>/<repo>`，其他 repo 即使拿到 token 也無法換成 GCP 憑證 |
+
+沒有建立任何服務帳號金鑰，也沒有使用 owner／editor 角色。
+
+腳本最後會印出要填入 GitHub 的值。如果 Cloud Shell 裡的 `gh` 已登入（`gh auth login`），腳本會直接幫你設定 secrets、variables 和 `production` environment。
 
 接著到 GitHub repo 的 **Settings → Secrets and variables → Actions** 填入下列設定。也可以改用 `gh` CLI，見表格下方的指令。
 
@@ -543,6 +525,7 @@ echo "GCP_DEPLOY_SA=$DEPLOY_SA"
 | Variable | `GCP_PROJECT_ID` | `<PROJECT_ID>` |
 | Variable | `GCP_REGION` | `asia-east1`（選填） |
 | Variable | `CAD_FLOW_BUCKET` | 選填，預設為 `<PROJECT_ID>-cad-flow` |
+| Variable | `CAD_PLATFORM_ADMINS` | 選填，平台管理員 email，以 `;` 分隔（部署 SA 一定是平台管理員） |
 
 ```bash
 gh secret set GCP_WORKLOAD_IDENTITY_PROVIDER --body "projects/<NUM>/locations/global/workloadIdentityPools/github/providers/github"
@@ -552,6 +535,22 @@ gh variable set GCP_REGION --body "asia-east1"
 ```
 
 最後在 **Settings → Environments** 建立 `production`。可以勾選 *Required reviewers*，這樣每次部署前都需要有人按核准。
+
+**第一次部署**：不需要先在本機執行 `deploy.sh`。workflow 偵測到服務還不存在時，會直接建立服務並把 100 % 流量給它，smoke test 改打服務本身的網址。之後的部署才走「canary（無流量）→ smoke test → 切換流量」。
+
+觸發方式：
+- 推送 tag：`git tag cad-flow-v0.2.0 && git push origin cad-flow-v0.2.0`。tag 指向哪個 commit，就用那個 commit 裡的 workflow，所以功能分支上的 commit 也可以。
+- 手動：Actions → **cad-flow deploy** → *Run workflow*。GitHub 規定 workflow 檔要先存在於預設分支（`master`），所以要等 PR 合併後才會出現這個按鈕。
+
+部署完成後，平台管理員（`PLATFORM_ADMINS`，以及部署 SA 本身）建立第一間公司：
+
+```bash
+URL=$(gcloud run services describe cad-flow --region asia-east1 --format 'value(status.url)')
+curl -X PUT -H "Authorization: Bearer $(gcloud auth print-identity-token)" -H 'content-type: application/json' \
+  -d '{"name":"ACME","members":{"qa@acme.com":"reviewer","dev@acme.com":"member"}}' $URL/v1/companies/acme
+```
+
+呼叫者還需要 Cloud Run 的 `roles/run.invoker`（見 2.3 節）。
 
 ### 7.3 FC：一次性設定
 

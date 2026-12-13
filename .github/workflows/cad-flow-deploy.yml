@@ -3,7 +3,8 @@ name: cad-flow deploy
 # Push a tag cad-flow-v* (or run manually) -> test -> build ONE image -> Cloud Run and/or Alibaba Cloud FC.
 # Setup (once): cad_flow/docs/DEPLOY-cloudrun-vs-aliyun-fc.md section 7.
 #
-#   Cloud Run  vars:    GCP_PROJECT_ID, GCP_REGION (default asia-east1), CAD_FLOW_BUCKET (default <project>-cad-flow)
+#   Cloud Run  vars:    GCP_PROJECT_ID, GCP_REGION (default asia-east1), CAD_FLOW_BUCKET (default <project>-cad-flow), CAD_PLATFORM_ADMINS
+#              one-time GCP side: PROJECT_ID=.. GH_REPO=owner/repo bash cad_flow/setup-github-cloudrun.sh (Cloud Shell)
 #              secrets: GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SA
 #   FC         vars:    FC_ENABLED=true, ALIYUN_REGION (default cn-hangzhou), ACR_NAMESPACE, ALIYUN_UID, OSS_BUCKET
 #              secrets: ALIYUN_ACCESS_KEY_ID, ALIYUN_ACCESS_KEY_SECRET, ACR_USERNAME, ACR_PASSWORD, CAD_FLOW_TOKEN
@@ -77,19 +78,27 @@ jobs:
           docker build -t "$IMAGE" cad_flow
           docker push "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-      - name: Deploy (new revision, no traffic yet)
+      - name: Deploy (new revision, no traffic yet; the very first deploy creates the service)
         run: |
+          # --no-traffic / --tag are only valid on an existing service: the first run deploys straight to 100 %,
+          # the smoke test below then runs against the service URL instead of the canary tag.
+          if gcloud run services describe cad-flow --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then
+            CANARY="--no-traffic --tag canary"; echo "FIRST_DEPLOY=0" >> "$GITHUB_ENV"
+          else
+            CANARY=""; echo "FIRST_DEPLOY=1" >> "$GITHUB_ENV"
+          fi
           gcloud run deploy cad-flow --project "$PROJECT_ID" --region "$REGION" --image "$IMAGE" \
             --service-account "cad-flow-runtime@${PROJECT_ID}.iam.gserviceaccount.com" \
             --cpu 2 --memory 2Gi --concurrency 4 --timeout 300 --min-instances 0 --max-instances 10 --cpu-boost \
             --no-allow-unauthenticated \
             --update-env-vars "STORE_URL=gs://${BUCKET}/cad-flow,MAX_BODY_MB=32,AUTH_MODE=iam,PLATFORM_ADMINS=${{ secrets.GCP_DEPLOY_SA }};${{ vars.CAD_PLATFORM_ADMINS }}" \
-            --no-traffic --tag "canary"
+            $CANARY
       - name: Resolve URLs
         run: |
           SVC_URL=$(gcloud run services describe cad-flow --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
           echo "SVC_URL=$SVC_URL" >> "$GITHUB_ENV"
-          echo "CANARY_URL=${SVC_URL/https:\/\//https://canary---}" >> "$GITHUB_ENV"
+          if [ "$FIRST_DEPLOY" = 1 ]; then echo "CANARY_URL=$SVC_URL" >> "$GITHUB_ENV"
+          else echo "CANARY_URL=${SVC_URL/https:\/\//https://canary---}" >> "$GITHUB_ENV"; fi
       - name: ID token for the private service
         id: idtok
         uses: google-github-actions/auth@v2

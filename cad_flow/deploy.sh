@@ -9,7 +9,7 @@
 # role in companies/<id>/company.json. A platform admin creates each company first:
 #   curl -X PUT -H "Authorization: Bearer $(gcloud auth print-identity-token)" -d '{"name":"ACME","members":{"qa@acme.com":"reviewer"}}' $URL/v1/companies/acme
 #
-# Creates (idempotent): the bucket (uniform access, public access prevention, 30-day lifecycle on claims/),
+# Creates (idempotent): the bucket (uniform access, public access prevention),
 # a runtime service account with roles/storage.objectUser on that bucket ONLY, and a private Cloud Run service.
 set -euo pipefail
 cd "$(dirname "$0")"
