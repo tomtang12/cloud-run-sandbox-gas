@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "cad-flow": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["cad_flow/src/mcp-stdio.mjs"],
+      "env": {
+        "CAD_USER": "${CAD_USER:-dev@local}"
+      }
+    },
+    "cad-flow-cloudrun": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["cad_flow/src/mcp-stdio.mjs"],
+      "env": {
+        "CAD_FLOW_URL": "${CAD_FLOW_URL:-https://cad-flow-REPLACE.a.run.app}"
+      }
+    }
+  }
+}

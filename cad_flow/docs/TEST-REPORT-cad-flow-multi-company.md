@@ -9,8 +9,8 @@
 
 | 套件 | 模式 | 測試數 | 通過 | 失敗 | 略過 | 時間 |
 |---|---|---:|---:|---:|---:|---:|
-| Node `npm test` | CI（沒有 CadCraft） | 116 | 113 | 0 | 3 | 66.5 s |
-| Node `npm test` | `CADCRAFT_PKG` 已設定 | 116 | **116** | 0 | 0 | 68.9 s |
+| Node `npm test` | CI（沒有 CadCraft） | 121 | 118 | 0 | 3 | 57.8 s |
+| Node `npm test` | `CADCRAFT_PKG` 已設定 | 121 | **121** | 0 | 0 | 58.3 s |
 | pytest `orchestrator/tests` | CI | 10 | 10 | 0 | 0 | 67 s |
 | pytest `orchestrator/tests` | `CADCRAFT_PKG` 已設定 | 10 | 10 | 0 | 0 | 69 s |
 
@@ -37,6 +37,7 @@ CI 模式略過的 3 項都需要真實 DWG 轉檔：`dwg.test.js` 2 項和 `ass
 | `test/jscad.test.js` | 10 | 不變 | JSCAD 模型與投影 |
 | `test/store.test.js` | 8 | 不變 | store 合約、GCS 重試分類 |
 | `test/dwg.test.js` | 3 | 改 | 改用公司 API；真實 CadCraft 轉檔 |
+| `test/mcp-stdio.test.js` | 5 | 新 | Claude Code 用的 stdio MCP（`.mcp.json`）：本機模式真實匯入與審核、預設網址、代理到 iam 模式 server、路徑展開；另以 Claude Code 2.1.346 實測（見 `docs/MCP-claude-code.md`） |
 | `test/setup-script.test.js` | 4 | 新 | `setup-github-cloudrun.sh` 用假 gcloud／gh 執行：新專案建立的資源、重跑不重建（冪等）、WIF 只信任指定 repo、最小權限（無 owner／editor、無金鑰、無會刪資料的 lifecycle）、gh 未登入時只印出設定值、參數錯誤時不呼叫 gcloud |
 | `orchestrator/tests/test_cad_flows.py` | 9 | 改 | 公司路由、job 檔的 `companyId` 優先、組立 findings 告警、沒有公司 → 失敗列且不送請求、403 不重試 |
 | `orchestrator/tests/test_e2e_real_service.py` | 1 | 改 | Prefect → 真實 node 服務 ×2 instance（共用 store），審核在另一個 instance 恢復，`companies/acme/` 之外沒有任何資料 |

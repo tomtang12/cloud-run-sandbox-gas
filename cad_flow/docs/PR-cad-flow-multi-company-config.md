@@ -208,6 +208,7 @@ cad-flow **不會呼叫 dsd**，也不會寫回 dsd。資料流是單向的：MC
 | `gas/CadImport.js` | `CAD_FLOW_COMPANY`、`cadImportAssemblyFromDrive`、`cadConfigResolve` |
 | `tools/kbase-verify.js` | 改用公司 API；新增 `--sheet`（一張圖多零件） |
 | `deploy.sh`、`s.yaml`、workflow | `AUTH_MODE=iam`、`PLATFORM_ADMINS`、`CONFIG_TTL_MS`；smoke test 改走公司路由（部署 SA 是 platform admin，自建 `gh-smoke` 公司） |
+| `.mcp.json`、`src/mcp-stdio.mjs`（新） | Claude Code 專案 MCP：`cad-flow`（本機）與 `cad-flow-cloudrun`（代理，自動帶 gcloud ID token）；`cadflow_job_run` 可以直接給 `{path}`。說明見 `docs/MCP-claude-code.md` |
 | `setup-github-cloudrun.sh`（新） | GitHub Actions → Cloud Run 一次性設定：API、bucket、runtime／deploy SA、Artifact Registry、WIF（只信任本 repo），可重複執行；`gh` 已登入時自動設定 secrets／variables／environment |
 | `.github/workflows/cad-flow-deploy.yml` | 第一次部署時服務不存在 → 直接建立並以服務網址做 smoke test；之後走 canary → smoke → 切流量 |
 | `test/fixtures/Kbase.dwg`、`Kbase.dxf.gz`、`dsd/K9_2F2S.json` | 真實型錄圖（62 零件）與真實 dsd 資料 |
@@ -243,7 +244,7 @@ cad-flow **不會呼叫 dsd**，也不會寫回 dsd。資料流是單向的：MC
 
 | 套件 | 沒有 CadCraft（CI） | 有 CadCraft |
 |---|---|---|
-| Node `node:test` | 116 項：113 pass、3 skip、0 fail | 116 項：116 pass、0 fail |
+| Node `node:test` | 121 項：118 pass、3 skip、0 fail | 121 項：121 pass、0 fail |
 | Python pytest（含 Prefect → 真實服務 ×2 instance 端對端） | 10 pass | 10 pass |
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

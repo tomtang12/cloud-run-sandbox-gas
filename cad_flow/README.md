@@ -56,7 +56,7 @@ Prefect（orchestrator/cad_flows.py）      找工作、扇出、只重試暫時
 ```bash
 cd cad_flow
 npm ci
-npm test                                   # 116 項 node:test（沒有 CadCraft 時 3 項真實 DWG 測試會略過）
+npm test                                   # 121 項 node:test（沒有 CadCraft 時 3 項真實 DWG 測試會略過）
 CADCRAFT_PKG=/path/to/@getcadcraft/mcp npm test     # 含真實 DWG 轉換
 
 # Prefect（Python 3.12）
@@ -78,6 +78,8 @@ PROJECT_ID=my-proj bash deploy.sh      # CadCraft 自動從 npm 取得；詳見 
 ```
 
 Google Workspace 端：`gas/CadImport.js`（Script Property `CAD_FLOW_COMPANY`；`cadImportFromDrive(fileId, 1000)`、`cadImportAssemblyFromDrive([id1, id2], 1000, {assemblyCode})`、`cadReview(jobId, 'APPROVE')`）。
+
+Claude Code：repo 根目錄的 `.mcp.json` 提供 `cad-flow`（本機）與 `cad-flow-cloudrun`（代理到 Cloud Run）兩個 MCP server，見 `docs/MCP-claude-code.md`。
 
 多公司、三種匯入模式、分層設定（global → company → recipe → part）、dsd 橋接與 MCP 端點：見 `docs/PR-cad-flow-multi-company-config.md`。
 

@@ -7,3 +7,4 @@ out
 *.md
 .venv
 __pycache__
+.cadflow-store
