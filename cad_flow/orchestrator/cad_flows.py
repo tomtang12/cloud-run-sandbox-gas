@@ -9,10 +9,15 @@ service, where one XState actor runs it and keeps its state in Google Cloud Stor
 
 Run it where Prefect runs: a Cloud Run Job (one-shot batch), a Prefect worker, or locally:
 
-    python -m orchestrator.cad_flows --inbox jobs/ --service https://cad-flow-xxxx.a.run.app --auth
-    python -m orchestrator.cad_flows --review K11-001 --decision APPROVE --by qa-lead --service ...
+    python -m orchestrator.cad_flows --company acme --inbox jobs/ --service https://cad-flow-xxxx.a.run.app --auth
+    python -m orchestrator.cad_flows --company acme --review K11-001 --decision APPROVE --note "old die" --service ...
 
-Job files: { "jobId", "material", "length", "declared"?, "sources": { key: "path.dwg" | "gs://bucket/x.dwg" } }
+Every job belongs to ONE company: POST /v1/companies/<companyId>/jobs. The company comes from the job file
+("companyId") or --company / $CAD_FLOW_COMPANY. The reviewer is the caller's identity (the ID token), not a field.
+
+Job files: { "companyId"?, "jobId", "mode"?, "recipeId"?, "material", "length", "declared"?, "bom"?, "exclude"?,
+             "sources": { key: "path.dwg" | "gs://bucket/x.dwg" } }
+  mode: part (default) | assembly_single_dwg | huge_assembly_multi_dwg
 Relative paths are read and sent inline (base64); gs:// URIs are sent as { uri } and read by the service itself.
 """
 from __future__ import annotations
@@ -34,6 +39,7 @@ from prefect.utilities.annotations import unmapped
 
 MAX_WORKERS = max(1, int(os.environ.get("CAD_FLOW_MAX_WORKERS", "4")))
 TRANSIENT_STATUS = {429, 500, 502, 503, 504}
+DEFAULT_COMPANY = os.environ.get("CAD_FLOW_COMPANY")
 
 
 class TransientCadError(RuntimeError):
@@ -108,21 +114,28 @@ def discover_jobs(inbox: str) -> list[str]:
 
 
 @task(name="submit-job", retries=3, retry_delay_seconds=[2, 10, 30], retry_condition_fn=_retry_only_transient)
-def submit_job(job_file: str, service: str, auth: bool = False) -> dict[str, Any]:
-    """One job = one POST /v1/jobs. Deterministic outcomes (done, review, failed 422) are returned as data."""
+def submit_job(job_file: str, service: str, auth: bool = False, company: str | None = None) -> dict[str, Any]:
+    """One job = one POST /v1/companies/<cid>/jobs. Deterministic outcomes (done, review, failed 4xx) are data."""
     logger = get_run_logger()
     job = load_job(job_file)
+    cid = job.pop("companyId", None) or company or DEFAULT_COMPANY
+    if not cid:
+        raise ValueError(f"{Path(job_file).name}: no companyId (job file, --company or CAD_FLOW_COMPANY)")
     with make_client(service, auth) as client:
-        code, payload = post(client, "/v1/jobs", job)
+        code, payload = post(client, f"/v1/companies/{cid}/jobs", job)
     result = {
         "job_file": Path(job_file).name,
+        "companyId": cid,
         "jobId": payload.get("jobId") or job.get("jobId"),
+        "mode": payload.get("mode") or job.get("mode") or "part",
         "http": code,
         "status": payload.get("status"),
         "verdict": payload.get("verdict"),
         "error": payload.get("error"),
         "cached": bool(payload.get("cached")),
-        "findings": {k: [f["code"] for f in (s.get("findings") or [])] for k, s in (payload.get("sections") or {}).items()},
+        "findings": {k: [f["code"] for f in (s.get("findings") or [])] for k, s in (payload.get("parts") or {}).items() if s.get("findings")},
+        "assembly": [f["code"] for f in ((payload.get("assembly") or {}).get("findings") or [])],
+        "counts": payload.get("counts"),
         "artifacts": (payload.get("artifacts") or {}).get("files"),
     }
     (logger.info if result["status"] == "done" else logger.warning)("%s -> %s %s", result["jobId"], result["status"], result["findings"] or "")
@@ -139,23 +152,24 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
             e = r.get("error") or {}
             alerts.append(f"FAILED {r['jobId']}: {e.get('code')} {e.get('message')}")
         elif r["status"] == "awaitingReview":
-            alerts.append(f"REVIEW {r['jobId']}: {', '.join(sorted({c for cs in r['findings'].values() for c in cs}))}")
-    return {"schema": "cad-flow/batch-report@1", "total": len(results), "counts": dict(sorted(counts.items())), "alerts": alerts, "results": results}
+            codes = {c for cs in r["findings"].values() for c in cs} | set(r.get("assembly") or [])
+            alerts.append(f"REVIEW {r['jobId']}: {', '.join(sorted(codes))}")
+    return {"schema": "cad-flow/batch-report@2", "total": len(results), "counts": dict(sorted(counts.items())), "alerts": alerts, "results": results}
 
 
 @flow(name="cad-import-batch", task_runner=ThreadPoolTaskRunner(max_workers=MAX_WORKERS))
-def cad_import_batch(inbox: str, service: str, auth: bool = False, report_file: str | None = None) -> dict[str, Any]:
+def cad_import_batch(inbox: str, service: str, auth: bool = False, report_file: str | None = None, company: str | None = None) -> dict[str, Any]:
     """Fan out every job in the inbox to Cloud Run, wait for all, report, alert on failures and reviews."""
     jobs = discover_jobs(inbox)
-    futures = submit_job.map(jobs, service=unmapped(service), auth=unmapped(auth))
+    futures = submit_job.map(jobs, service=unmapped(service), auth=unmapped(auth), company=unmapped(company))
     wait(futures)
     results = []
     for jf, fut in zip(jobs, futures):
         if fut.state.is_completed():
             results.append(fut.result())
         else:  # retries exhausted on a transient error, or an unexpected exception
-            results.append({"job_file": Path(jf).name, "jobId": None, "http": None, "status": "failed", "verdict": None, "cached": False,
-                            "findings": {}, "artifacts": None, "error": {"code": "E_TRANSIENT_EXHAUSTED", "message": str(fut.state.message)}})
+            results.append({"job_file": Path(jf).name, "companyId": company, "jobId": None, "mode": None, "http": None, "status": "failed", "verdict": None,
+                            "cached": False, "findings": {}, "assembly": [], "counts": None, "artifacts": None, "error": {"code": "E_TRANSIENT_EXHAUSTED", "message": str(fut.state.message)}})
     report = summarize(results)
     logger = get_run_logger()
     for a in report["alerts"]:
@@ -163,18 +177,22 @@ def cad_import_batch(inbox: str, service: str, auth: bool = False, report_file: 
     if report_file:
         Path(report_file).parent.mkdir(parents=True, exist_ok=True)
         Path(report_file).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    rows = "\n".join(f"| {r['jobId'] or r['job_file']} | {r['status']} | {r.get('verdict') or ''} | {(r.get('error') or {}).get('code', '')} |" for r in results)
-    create_markdown_artifact(key="cad-import-batch", markdown=f"| job | status | verdict | error |\n|---|---|---|---|\n{rows}\n", description="cad-import-batch")
+    rows = "\n".join(f"| {r.get('companyId') or ''} | {r['jobId'] or r['job_file']} | {r.get('mode') or ''} | {r['status']} | {r.get('verdict') or ''} | {(r.get('error') or {}).get('code', '')} |" for r in results)
+    create_markdown_artifact(key="cad-import-batch", markdown=f"| company | job | mode | status | verdict | error |\n|---|---|---|---|---|---|\n{rows}\n", description="cad-import-batch")
     return report
 
 
 @flow(name="cad-review")
-def cad_review(job_id: str, service: str, decision: str = "APPROVE", by: str | None = None, note: str | None = None, auth: bool = False) -> dict[str, Any]:
-    """Human gate: resume a paused job (its XState snapshot lives in GCS) with APPROVE / REJECT."""
+def cad_review(job_id: str, service: str, decision: str = "APPROVE", note: str | None = None, auth: bool = False, company: str | None = None) -> dict[str, Any]:
+    """Human gate: resume a paused job (its XState snapshot lives in GCS) with APPROVE / REJECT.
+    The service records the caller's identity as the reviewer and requires the company role 'reviewer'."""
     if decision not in ("APPROVE", "REJECT"):
         raise ValueError("decision must be APPROVE or REJECT")
+    cid = company or DEFAULT_COMPANY
+    if not cid:
+        raise ValueError("company is required (--company or CAD_FLOW_COMPANY)")
     with make_client(service, auth) as client:
-        code, payload = post(client, f"/v1/jobs/{job_id}/events", {"type": decision, "by": by, "note": note})
+        code, payload = post(client, f"/v1/companies/{cid}/jobs/{job_id}/events", {"type": decision, "note": note})
     return {"jobId": job_id, "http": code, **payload}
 
 
@@ -186,16 +204,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--report")
     ap.add_argument("--review")
     ap.add_argument("--decision", default="APPROVE", choices=["APPROVE", "REJECT"])
-    ap.add_argument("--by")
+    ap.add_argument("--company", default=DEFAULT_COMPANY, help="company id (default $CAD_FLOW_COMPANY; a job file's companyId wins)")
     ap.add_argument("--note")
     a = ap.parse_args(argv)
     if a.review:
-        r = cad_review(a.review, a.service, a.decision, a.by, a.note, a.auth)
+        r = cad_review(a.review, a.service, a.decision, a.note, a.auth, a.company)
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("status") in ("done", "rejected") else 1
     if not a.inbox:
         ap.error("--inbox or --review is required")
-    report = cad_import_batch(a.inbox, a.service, a.auth, a.report)
+    report = cad_import_batch(a.inbox, a.service, a.auth, a.report, a.company)
     print(json.dumps({k: report[k] for k in ("total", "counts", "alerts")}, ensure_ascii=False, indent=2))
     return 0 if report["counts"].get("failed", 0) == 0 else 1
 

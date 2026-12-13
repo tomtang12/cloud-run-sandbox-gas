@@ -83,7 +83,7 @@ jobs:
             --service-account "cad-flow-runtime@${PROJECT_ID}.iam.gserviceaccount.com" \
             --cpu 2 --memory 2Gi --concurrency 4 --timeout 300 --min-instances 0 --max-instances 10 --cpu-boost \
             --no-allow-unauthenticated \
-            --update-env-vars "STORE_URL=gs://${BUCKET}/cad-flow,MAX_BODY_MB=32" \
+            --update-env-vars "STORE_URL=gs://${BUCKET}/cad-flow,MAX_BODY_MB=32,AUTH_MODE=iam,PLATFORM_ADMINS=${{ secrets.GCP_DEPLOY_SA }};${{ vars.CAD_PLATFORM_ADMINS }}" \
             --no-traffic --tag "canary"
       - name: Resolve URLs
         run: |
@@ -106,7 +106,9 @@ jobs:
           B64=$(base64 -w0 cad_flow/test/fixtures/K1.dxf)
           printf '{"jobId":"gh-smoke-%s","material":"AL6063-T5","length":1000,"declared":{"kgPerM":0.707},"sources":{"section":{"name":"K1.dxf","base64":"%s"}}}' "$GITHUB_RUN_ID" "$B64" > job.json
           curl -fsS -H "Authorization: Bearer $TOKEN" "$CANARY_URL/healthz"; echo
-          code=$(curl -s -o out.json -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' --data-binary @job.json "$CANARY_URL/v1/jobs")
+          # the deploy SA is a platform admin (PLATFORM_ADMINS above): it owns the smoke company
+          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"name":"GitHub smoke"}' "$CANARY_URL/v1/companies/gh-smoke"; echo
+          code=$(curl -s -o out.json -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' --data-binary @job.json "$CANARY_URL/v1/companies/gh-smoke/jobs")
           cat out.json; echo
           test "$code" = 200
           grep -q '"verdict":"pass"' out.json

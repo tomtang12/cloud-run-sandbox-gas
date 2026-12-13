@@ -45,6 +45,33 @@ class GcsStore {
   async del(key) {
     try { await this.bucket.file(this.name(key)).delete({ ignoreNotFound: true }); } catch (e) { throw wrap(e, key); }
   }
+  // versioned access for config objects: version = GCS generation ('0' = must not exist). The compare-and-set is
+  // done by GCS itself (ifGenerationMatch), so two editors can never silently overwrite each other.
+  async getV(key) {
+    try {
+      const f = this.bucket.file(this.name(key));
+      const [meta] = await f.getMetadata();
+      const [buf] = await this.bucket.file(this.name(key), { generation: meta.generation }).download();
+      return { data: buf, version: String(meta.generation) };
+    } catch (e) {
+      if (statusOf(e) === 404) return null;
+      throw wrap(e, key);
+    }
+  }
+  async putV(key, data, ifVersion) {
+    const f = this.bucket.file(this.name(key));
+    try {
+      await f.save(toBuf(data), { contentType: contentType(key), resumable: false, preconditionOpts: { ifGenerationMatch: Number(ifVersion) } });
+      // the upload response's generation (set on f.metadata by the client): a later getMetadata could see someone else's write
+      return String((f.metadata && f.metadata.generation) || (await f.getMetadata())[0].generation);
+    } catch (e) { throw wrap(e, key); }
+  }
+  async delV(key, ifVersion) {
+    try { await this.bucket.file(this.name(key)).delete({ ifGenerationMatch: Number(ifVersion) }); } catch (e) {
+      if (statusOf(e) === 404) throw conflict(key);
+      throw wrap(e, key);
+    }
+  }
   async list(prefix) {
     try {
       const [files] = await this.bucket.getFiles({ prefix: this.name(prefix) });

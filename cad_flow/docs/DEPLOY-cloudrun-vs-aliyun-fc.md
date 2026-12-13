@@ -43,6 +43,9 @@
 | `STORE_URL` | `memory:` | 狀態存放位置；生產環境必須設定 |
 | `CADCRAFT_PKG` | `vendor/cadcraft` | DWG 轉檔引擎的位置 |
 | `VERIFY_RULES` | `rules/verify.rules.json` | 驗證規則檔 |
+| `AUTH_MODE` | 有 `K_SERVICE`（Cloud Run）時 `iam`，否則 `none` | `none` 只供本機開發：不檢查角色，可用 `x-cad-user` 標頭指定身分 |
+| `PLATFORM_ADMINS` | 空 | 平台管理員 email（`;` 或 `,` 分隔） |
+| `CONFIG_TTL_MS` | 10000 | 分層設定的快取時間 |
 | `MAX_BODY_MB` | 32 | 請求本體上限 |
 
 ---
@@ -83,6 +86,9 @@ PROJECT_ID=<PROJECT_ID> REGION=asia-east1 bash cad_flow/deploy.sh
 | `min-instances` | 0 | 閒置時不收費 |
 | `--cpu-boost` | 開啟 | 縮短冷啟動 |
 | `STORE_URL` | `gs://<bucket>/cad-flow` | 狀態存放位置 |
+| `AUTH_MODE` | `iam` | 從 Cloud Run 已驗證的 ID token 讀出呼叫者，再依公司角色授權 |
+| `PLATFORM_ADMINS` | 執行 deploy.sh 的 gcloud 帳號 | 平台管理員（`;` 分隔）：建立公司、寫 global 設定 |
+| `CONFIG_TTL_MS` | `10000` | 設定快取秒數；resume 一律讀最新版 |
 
 部署完成後會印出服務 URL。驗證方式：
 
@@ -94,9 +100,12 @@ curl -s -H "Authorization: Bearer $TOKEN" $URL/healthz
 # 送一個 DXF
 B64=$(base64 -w0 cad_flow/test/fixtures/K1.dxf)
 printf '{"jobId":"smoke-1","material":"AL6063-T5","length":1000,"declared":{"kgPerM":0.707},"sources":{"section":{"name":"K1.dxf","base64":"%s"}}}' "$B64" > job.json
-curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' --data-binary @job.json $URL/v1/jobs
+# 先由平台管理員（PLATFORM_ADMINS，預設是執行 deploy.sh 的 gcloud 帳號）建立公司與成員
+curl -s -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"name":"ACME","members":{"qa@acme.com":"reviewer","dev@acme.com":"member"}}' $URL/v1/companies/acme
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' --data-binary @job.json $URL/v1/companies/acme/jobs
 # 預期：HTTP 200，內容包含 "verdict":"pass"
-curl -s -H "Authorization: Bearer $TOKEN" $URL/v1/jobs/smoke-1/artifacts/section.projection.svg
+curl -s -H "Authorization: Bearer $TOKEN" $URL/v1/companies/acme/jobs/smoke-1/artifacts/section.projection.svg
 ```
 
 ### 2.3 授權呼叫者
@@ -112,7 +121,9 @@ gcloud run services add-iam-policy-binding cad-flow --region asia-east1 \
   --member serviceAccount:prefect-runner@<PROJECT_ID>.iam.gserviceaccount.com --role roles/run.invoker
 ```
 
-GAS 端：在 Script Properties 設定 `CAD_FLOW_URL=<URL>`，然後呼叫 `cadImportFromDrive(fileId, 1000)`。
+Cloud Run IAM（`roles/run.invoker`）只決定「能不能打到服務」；能對哪間公司做什麼，由 cad-flow 讀 ID token 的 email，再查 `companies/<cid>/company.json` 的角色（member／reviewer／admin）。
+
+GAS 端：在 Script Properties 設定 `CAD_FLOW_URL=<URL>`、`CAD_FLOW_COMPANY=acme`，然後呼叫 `cadImportFromDrive(fileId, 1000)`。
 
 ### 2.4 Prefect 編排
 
@@ -120,7 +131,7 @@ GAS 端：在 Script Properties 設定 `CAD_FLOW_URL=<URL>`，然後呼叫 `cadI
 
 ```bash
 pip install -r cad_flow/orchestrator/requirements.txt
-python -m orchestrator.cad_flows --inbox ./inbox --service $URL --auth google
+python -m orchestrator.cad_flows --company acme --inbox ./inbox --service $URL --auth
 ```
 
 想放到雲端時，把 `orchestrator/` 包成 Cloud Run **Job**，再用 Cloud Scheduler 定時觸發。
@@ -237,6 +248,11 @@ FC 不認 Google ID token，二選一：
   - GAS：從 `PropertiesService` 讀取 token。
 
 > Cloud Run 版不需要 ③，因為 Google 前端已經驗證過 ID token。
+
+> **多公司授權（本版新增）之後的注意事項**：B 方案的共用 token 只能證明「是我們的呼叫端」，分不出是哪位使用者，
+> 因此無法對應公司角色（member／reviewer／admin）。在 FC 上要做多公司，需要在前面放一個會驗證 JWT 的 API 閘道，
+> 再設定 `AUTH_MODE=iam`。服務在 FC（偵測到 `FC_FUNCTION_NAME`）且沒有明確設定 `AUTH_MODE` 時會**拒絕啟動**，
+> 避免在沒有驗證的情況下信任偽造的 token，或完全略過角色檢查。
 
 ### 3.3 部署步驟
 

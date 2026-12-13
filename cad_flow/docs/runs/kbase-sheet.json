@@ -1,0 +1,587 @@
+{
+  "schema": "cad-flow/kbase-sheet-report@1",
+  "sheet": "Kbase.dwg",
+  "ms": 4644,
+  "status": "failed",
+  "verdict": null,
+  "error": "E_UNKNOWN_DWG_PATTERN",
+  "counts": {
+    "dwgs": 1,
+    "cachedDwgs": 0,
+    "parts": 62,
+    "pass": 52,
+    "review": 4,
+    "fail": 0,
+    "error": 6,
+    "excluded": 0
+  },
+  "assembly": [],
+  "rows": [
+    {
+      "id": "sheet.R1C1",
+      "label": "K1",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 261.903613,
+      "kgPerM": 0.706954
+    },
+    {
+      "id": "sheet.R1C10",
+      "label": "嵌入式上軌",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 30.24,
+      "kgPerM": 0.081648
+    },
+    {
+      "id": "sheet.R1C11",
+      "label": "落地平貼上單軌",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 158.574398,
+      "kgPerM": 0.428111
+    },
+    {
+      "id": "sheet.R1C12",
+      "label": "落地平貼下單軌",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 78.06106,
+      "kgPerM": 0.210806
+    },
+    {
+      "id": "sheet.R1C13",
+      "label": "落地式下橫",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 269.035492,
+      "kgPerM": 0.726451
+    },
+    {
+      "id": "sheet.R1C14",
+      "label": "落地式上橫",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 329.493336,
+      "kgPerM": 0.889648
+    },
+    {
+      "id": "sheet.R1C15",
+      "label": "層板加強條",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 133.248437,
+      "kgPerM": 0.359849
+    },
+    {
+      "id": "sheet.R1C16",
+      "label": "1001",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 612,
+      "kgPerM": 1.6524
+    },
+    {
+      "id": "sheet.R1C17",
+      "label": "7002",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 447.837676,
+      "kgPerM": 1.209236
+    },
+    {
+      "id": "sheet.R1C2",
+      "label": "K2",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 238.530836,
+      "kgPerM": 0.64403
+    },
+    {
+      "id": "sheet.R1C3",
+      "label": "K3",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 186.246893,
+      "kgPerM": 0.502916
+    },
+    {
+      "id": "sheet.R1C4",
+      "label": "K13",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 313.760051,
+      "kgPerM": 0.847323
+    },
+    {
+      "id": "sheet.R1C5",
+      "label": "快拆式懸吊軌道-標準ㄇ型",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 189.888315,
+      "kgPerM": 0.512477
+    },
+    {
+      "id": "sheet.R1C6",
+      "label": "快拆式間距懸吊軌道",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 233.916437,
+      "kgPerM": 0.631335
+    },
+    {
+      "id": "sheet.R1C7",
+      "label": null,
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 279.746199,
+      "kgPerM": 0.755566
+    },
+    {
+      "id": "sheet.R1C8",
+      "label": null,
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 122.187657,
+      "kgPerM": 0.329962
+    },
+    {
+      "id": "sheet.R1C9",
+      "label": "嵌入式下軌",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 38.219927,
+      "kgPerM": 0.1032
+    },
+    {
+      "id": "sheet.R2C1",
+      "label": "K5",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 261.093933,
+      "kgPerM": 0.705254
+    },
+    {
+      "id": "sheet.R2C10",
+      "label": "H14",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 77.574862,
+      "kgPerM": 0.209459
+    },
+    {
+      "id": "sheet.R2C11",
+      "label": "H20",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 116.581918,
+      "kgPerM": 0.314757
+    },
+    {
+      "id": "sheet.R2C12",
+      "label": "H12",
+      "verdict": null,
+      "error": "E_UNKNOWN_DWG_PATTERN",
+      "findings": [],
+      "area_mm2": null,
+      "kgPerM": null
+    },
+    {
+      "id": "sheet.R2C13",
+      "label": "落地平貼上雙軌",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 235.765844,
+      "kgPerM": 0.636631
+    },
+    {
+      "id": "sheet.R2C14",
+      "label": "落地平貼下雙軌",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 183.726961,
+      "kgPerM": 0.496112
+    },
+    {
+      "id": "sheet.R2C15",
+      "label": "7001",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 296.638902,
+      "kgPerM": 0.800999
+    },
+    {
+      "id": "sheet.R2C16",
+      "label": "1002",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 588,
+      "kgPerM": 1.5876
+    },
+    {
+      "id": "sheet.R2C17",
+      "label": "7cm門檻",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 260.544219,
+      "kgPerM": 0.70354
+    },
+    {
+      "id": "sheet.R2C2",
+      "label": "新K6",
+      "verdict": "review",
+      "error": null,
+      "findings": [
+        "V_CAVITY_ZERO_WALL"
+      ],
+      "area_mm2": 398.048128,
+      "kgPerM": 1.074821
+    },
+    {
+      "id": "sheet.R2C3",
+      "label": "K8",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 361.993961,
+      "kgPerM": 0.977143
+    },
+    {
+      "id": "sheet.R2C4",
+      "label": "K1L",
+      "verdict": null,
+      "error": "E_UNKNOWN_DWG_PATTERN",
+      "findings": [],
+      "area_mm2": null,
+      "kgPerM": null
+    },
+    {
+      "id": "sheet.R2C5",
+      "label": "K1Y",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 310.630071,
+      "kgPerM": 0.838467
+    },
+    {
+      "id": "sheet.R2C6",
+      "label": "ｈ型間距快拆懸吊軌道",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 405.357693,
+      "kgPerM": 1.094187
+    },
+    {
+      "id": "sheet.R2C7",
+      "label": "外蓋",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 239.42606,
+      "kgPerM": 0.646621
+    },
+    {
+      "id": "sheet.R2C8",
+      "label": "GS間距軌道",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 329.405206,
+      "kgPerM": 0.889373
+    },
+    {
+      "id": "sheet.R2C9",
+      "label": "GS-h型間距軌道",
+      "verdict": null,
+      "error": "E_UNKNOWN_DWG_PATTERN",
+      "findings": [],
+      "area_mm2": null,
+      "kgPerM": null
+    },
+    {
+      "id": "sheet.R3C1",
+      "label": "K9",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 283.812091,
+      "kgPerM": 0.766211
+    },
+    {
+      "id": "sheet.R3C10",
+      "label": null,
+      "verdict": null,
+      "error": "E_UNKNOWN_DWG_PATTERN",
+      "findings": [],
+      "area_mm2": null,
+      "kgPerM": null
+    },
+    {
+      "id": "sheet.R3C11",
+      "label": "上橫料",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 225.939504,
+      "kgPerM": 0.610053
+    },
+    {
+      "id": "sheet.R3C12",
+      "label": "下橫料",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 199.897064,
+      "kgPerM": 0.539768
+    },
+    {
+      "id": "sheet.R3C13",
+      "label": "落地平貼上三軌",
+      "verdict": null,
+      "error": "E_UNKNOWN_DWG_PATTERN",
+      "findings": [],
+      "area_mm2": null,
+      "kgPerM": null
+    },
+    {
+      "id": "sheet.R3C14",
+      "label": "落地平貼下三軌",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 277.441543,
+      "kgPerM": 0.749166
+    },
+    {
+      "id": "sheet.R3C15",
+      "label": "1009A(偏心式)",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 492.213963,
+      "kgPerM": 1.329077
+    },
+    {
+      "id": "sheet.R3C16",
+      "label": "1003",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 564,
+      "kgPerM": 1.5228
+    },
+    {
+      "id": "sheet.R3C2",
+      "label": "K11",
+      "verdict": "review",
+      "error": null,
+      "findings": [
+        "V_CAVITY_ZERO_WALL"
+      ],
+      "area_mm2": 156.972407,
+      "kgPerM": 0.423945
+    },
+    {
+      "id": "sheet.R3C3",
+      "label": "K12",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 307.113667,
+      "kgPerM": 0.829247
+    },
+    {
+      "id": "sheet.R3C4",
+      "label": "新K6",
+      "verdict": "review",
+      "error": null,
+      "findings": [
+        "V_CAVITY_ZERO_WALL"
+      ],
+      "area_mm2": 380.430466,
+      "kgPerM": 1.02728
+    },
+    {
+      "id": "sheet.R3C5",
+      "label": "K6N",
+      "verdict": "review",
+      "error": null,
+      "findings": [
+        "V_CAVITY_ZERO_WALL"
+      ],
+      "area_mm2": 389.787921,
+      "kgPerM": 1.052533
+    },
+    {
+      "id": "sheet.R3C6",
+      "label": "壓條",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 77,
+      "kgPerM": 0.2079
+    },
+    {
+      "id": "sheet.R3C7",
+      "label": "GS緩衝軌道",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 248.245508,
+      "kgPerM": 0.670267
+    },
+    {
+      "id": "sheet.R3C8",
+      "label": "VILLES緩衝軌道",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 225.020962,
+      "kgPerM": 0.607629
+    },
+    {
+      "id": "sheet.R3C9",
+      "label": "SISCO緩衝軌道",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 216.553888,
+      "kgPerM": 0.584718
+    },
+    {
+      "id": "sheet.R4C1",
+      "label": null,
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 266.939504,
+      "kgPerM": 0.720753
+    },
+    {
+      "id": "sheet.R5C1",
+      "label": "P1",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 177.918391,
+      "kgPerM": 0.480386
+    },
+    {
+      "id": "sheet.R5C2",
+      "label": "P2",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 206.577723,
+      "kgPerM": 0.557745
+    },
+    {
+      "id": "sheet.R5C3",
+      "label": null,
+      "verdict": null,
+      "error": "E_UNKNOWN_DWG_PATTERN",
+      "findings": [],
+      "area_mm2": null,
+      "kgPerM": null
+    },
+    {
+      "id": "sheet.R5C4",
+      "label": null,
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 239.42606,
+      "kgPerM": 0.646621
+    },
+    {
+      "id": "sheet.R6C1",
+      "label": "新P3",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 295.465003,
+      "kgPerM": 0.797656
+    },
+    {
+      "id": "sheet.R6C2",
+      "label": "P5",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 128.230182,
+      "kgPerM": 0.346235
+    },
+    {
+      "id": "sheet.R7C1",
+      "label": "P6",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 108.544914,
+      "kgPerM": 0.293099
+    },
+    {
+      "id": "sheet.R7C2",
+      "label": "P7",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 138.247257,
+      "kgPerM": 0.373288
+    },
+    {
+      "id": "sheet.R7C3",
+      "label": "7002",
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 447.837676,
+      "kgPerM": 1.209236
+    },
+    {
+      "id": "sheet.R7C4",
+      "label": null,
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 283.812091,
+      "kgPerM": 0.766211
+    },
+    {
+      "id": "sheet.R7C5",
+      "label": null,
+      "verdict": "pass",
+      "error": null,
+      "findings": [],
+      "area_mm2": 307.113667,
+      "kgPerM": 0.829247
+    }
+  ]
+}

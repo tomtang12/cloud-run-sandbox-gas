@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { conflict } = require('./memory');
 
+const hashOf = (b) => require('crypto').createHash('sha256').update(b).digest('hex').slice(0, 16);
 const toBuf = (d) => (Buffer.isBuffer(d) ? d : Buffer.from(typeof d === 'string' ? d : JSON.stringify(d)));
 
 class FileStore {
@@ -26,6 +27,20 @@ class FileStore {
     try { fs.writeFileSync(f, toBuf(data), { flag: 'wx' }); } catch (e) { if (e.code === 'EEXIST') throw conflict(key); throw e; }
   }
   async del(key) { fs.rmSync(this.file(key), { force: true }); }
+  async getV(key) { const b = await this.get(key); return b ? { data: b, version: hashOf(b) } : null; }
+  async putV(key, data, ifVersion) {
+    const b = await this.get(key);
+    const cur = b ? hashOf(b) : '0';
+    if (String(ifVersion) !== cur) throw conflict(key, cur);
+    await this.put(key, data);
+    return hashOf(toBuf(data));
+  }
+  async delV(key, ifVersion) {
+    const b = await this.get(key);
+    const cur = b ? hashOf(b) : '0';
+    if (cur === '0' || String(ifVersion) !== cur) throw conflict(key, cur);
+    await this.del(key);
+  }
   async list(prefix) {
     const out = [];
     const walk = (d) => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else out.push(path.relative(this.root, p).split(path.sep).join('/')); } };

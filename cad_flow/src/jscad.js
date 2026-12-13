@@ -169,4 +169,4 @@ function projectionSvg(projection) {
     + `<path d="${d}" fill="#cfd8dc" fill-rule="evenodd" stroke="#263238" stroke-width="${pad / 4}"/></svg>\n`;
 }
 
-module.exports = { buildModel, capSection, orientLoops, signedArea, distanceToOutlines, jscadScript, projectionSvg };
+module.exports = { buildModel, capSection, orientLoops, regionOf, signedArea, distanceToOutlines, jscadScript, projectionSvg };

@@ -56,26 +56,46 @@ Prefect（orchestrator/cad_flows.py）      找工作、扇出、只重試暫時
 ```bash
 cd cad_flow
 npm ci
-npm test                                   # 75 項 node:test（沒有 CadCraft 時 2 項真實 DWG 測試會略過）
+npm test                                   # 112 項 node:test（沒有 CadCraft 時 3 項真實 DWG 測試會略過）
 CADCRAFT_PKG=/path/to/@getcadcraft/mcp npm test     # 含真實 DWG 轉換
 
 # Prefect（Python 3.12）
 python -m venv .venv && .venv/bin/pip install -r orchestrator/requirements.txt -r orchestrator/requirements-dev.txt
-.venv/bin/python -m pytest -v orchestrator/tests    # 8 項，含「Prefect → 真實 node 服務 × 2 instance」端對端
+.venv/bin/python -m pytest -v orchestrator/tests    # 10 項，含「Prefect → 真實 node 服務 × 2 instance」端對端
 
 # 本機服務
-STORE_URL=file:///tmp/cadflow node src/server.mjs
-python -m orchestrator.cad_flows --inbox jobs/ --service http://localhost:8080 --report out/report.json
-python -m orchestrator.cad_flows --review K11-001 --decision APPROVE --by qa-lead --service http://localhost:8080
+STORE_URL=file:///tmp/cadflow AUTH_MODE=none node src/server.mjs
+python -m orchestrator.cad_flows --company acme --inbox jobs/ --service http://localhost:8080 --report out/report.json
+python -m orchestrator.cad_flows --company acme --review K11-001 --decision APPROVE --note "舊模具" --service http://localhost:8080
 
 # 圖庫回歸（與獨立參考值比較）
 node tools/kbase-verify.js --dir <dxf 或 dwg 資料夾> --ref _reference.json --out docs/runs/kbase.json
+node tools/kbase-verify.js --sheet test/fixtures/Kbase.dwg --out docs/runs/kbase-sheet.json   # 一張圖多零件
 
 # 部署（建立 bucket、只對該 bucket 有權限的服務帳號、私有 Cloud Run 服務）
 PROJECT_ID=my-proj bash deploy.sh      # CadCraft 自動從 npm 取得；詳見 docs/DEPLOY-cloudrun-vs-aliyun-fc.md（Cloud Run / 阿里雲 FC / GitHub Actions）
 ```
 
-Google Workspace 端：`gas/CadImport.js`（`cadImportFromDrive(fileId, 1000)`、`cadReview(jobId, 'APPROVE')`）。
+Google Workspace 端：`gas/CadImport.js`（Script Property `CAD_FLOW_COMPANY`；`cadImportFromDrive(fileId, 1000)`、`cadImportAssemblyFromDrive([id1, id2], 1000, {assemblyCode})`、`cadReview(jobId, 'APPROVE')`）。
+
+多公司、三種匯入模式、分層設定（global → company → recipe → part）、dsd 橋接與 MCP 端點：見 `docs/PR-cad-flow-multi-company-config.md`。
+
+## 路由（全部以公司為範圍）
+
+| 方法 | 路徑 | 角色 |
+|---|---|---|
+| GET | `/healthz` | 不需 |
+| GET／PUT | `/v1/companies/:cid` | member 讀；platform 寫 |
+| POST | `/v1/companies/:cid/jobs` | member |
+| GET | `/v1/companies/:cid/jobs/:id`、`…/artifacts/:name` | member |
+| POST | `/v1/companies/:cid/jobs/:id/events`（APPROVE／REJECT） | reviewer |
+| GET | `/v1/companies/:cid/parts[/:code]`、`/assemblies[/:code]` | member |
+| GET／PUT／DELETE | `/v1/companies/:cid/config/:kind[/:name]`（`?preview=1`） | member 讀、預覽；admin 寫 |
+| POST | `/v1/companies/:cid/config/resolve`、`/config/recipe/:id/from-dsd` | member（寫入 admin） |
+| GET／PUT／DELETE | `/v1/config/:kind[/:name]`（global 層） | 讀：任何人；寫：platform |
+| POST | `/mcp`（JSON-RPC 2.0，`cadflow_*` 工具） | 同上 |
+
+舊的 `/v1/jobs` 已移除（404）。
 
 ## HTTP 契約
 
@@ -85,4 +105,5 @@ Google Workspace 端：`gas/CadImport.js`（`cadImportFromDrive(fileId, 1000)`�
 | 202 | awaitingReview（快照已存 GCS） | 告警，等 `cad-review` |
 | 422 | 確定性失敗（E_UNKNOWN_DWG_PATTERN、E_VERIFY_FAILED、E_CONVERTER_MISSING…） | **不重試** |
 | 503 | 暫時性失敗（GCS 5xx/429 用盡 actor 內重試、轉檔引擎崩潰） | 重試 3 次（2s／10s／30s） |
-| 409 | 同一暫停已被其他 instance 認領，或暫停後模組版本變更 | 記錄 |
+| 409 | 同一暫停已被其他 instance 認領、暫停後模組／設定版本變更（E_MODULE_DRIFT），或設定寫入版本過期（E_CONFLICT） | 記錄 |
+| 401／403 | 沒有 ID token／不是該公司成員或角色不足 | **不重試** |

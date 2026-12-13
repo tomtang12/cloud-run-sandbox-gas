@@ -1,0 +1,230 @@
+{
+  "name": "verify-assembly",
+  "description": "json-rules-engine rules over ONE job's parts taken together (assembly / product / sheet). Same contract as verify.rules.json: each rule raises fail or review; no rule fired = pass. A company may override this file (PUT /v1/companies/:cid/rules/assembly).",
+  "params": {
+    "interferenceTol_mm2": 0.01,
+    "geometryRelTol": 0.001,
+    "sizeTol_mm": 0.5,
+    "volumeTol_mm3": 1
+  },
+  "attributes": [
+    {
+      "name": "bomMissing",
+      "type": "number",
+      "description": "BOM codes with no imported part"
+    },
+    {
+      "name": "bomUnlisted",
+      "type": "number",
+      "description": "imported parts whose code is not in the BOM (0 when no BOM is given)"
+    },
+    {
+      "name": "codeConflicts",
+      "type": "number",
+      "description": "codes carried by 2+ parts with different geometry (area / size / cavities)"
+    },
+    {
+      "name": "unlabeledParts",
+      "type": "number",
+      "description": "assembly modes: parts the drawing gives no name (not added to the parts library)"
+    },
+    {
+      "name": "interferenceMax_mm2",
+      "type": "number",
+      "description": "largest overlap area between two parts in drawing coordinates (only when checkInterference)"
+    },
+    {
+      "name": "assemblyKgRelDiff",
+      "type": "number",
+      "description": "|Σ qty·kg/m·length − declared.assemblyKg| / declared (0 when not declared)"
+    },
+    {
+      "name": "instancesMissing",
+      "type": "number",
+      "description": "recipe instances whose part code no drawing delivered"
+    },
+    {
+      "name": "placementSizeMismatch",
+      "type": "number",
+      "description": "placed instances whose bounding box differs from the recipe (dsd) size by more than sizeTol_mm"
+    },
+    {
+      "name": "interferenceMax_mm3",
+      "type": "number",
+      "description": "largest overlap volume of two placed instances (recipe instances)"
+    }
+  ],
+  "decisions": [
+    {
+      "name": "a BOM line has no part in the drawings",
+      "conditions": {
+        "all": [
+          {
+            "fact": "bomMissing",
+            "operator": "greaterThan",
+            "value": 0
+          }
+        ]
+      },
+      "event": {
+        "type": "fail",
+        "params": {
+          "code": "A_BOM_MISSING",
+          "fact": "bomMissing"
+        }
+      }
+    },
+    {
+      "name": "parts not listed in the BOM",
+      "conditions": {
+        "all": [
+          {
+            "fact": "bomUnlisted",
+            "operator": "greaterThan",
+            "value": 0
+          }
+        ]
+      },
+      "event": {
+        "type": "review",
+        "params": {
+          "code": "A_BOM_UNLISTED",
+          "fact": "bomUnlisted"
+        }
+      }
+    },
+    {
+      "name": "one code, two different geometries (catalogue name reused / revised drawing)",
+      "conditions": {
+        "all": [
+          {
+            "fact": "codeConflicts",
+            "operator": "greaterThan",
+            "value": 0
+          }
+        ]
+      },
+      "event": {
+        "type": "review",
+        "params": {
+          "code": "A_CODE_CONFLICT",
+          "fact": "codeConflicts"
+        }
+      }
+    },
+    {
+      "name": "parts without a name in an assembly drawing",
+      "conditions": {
+        "all": [
+          {
+            "fact": "unlabeledParts",
+            "operator": "greaterThan",
+            "value": 0
+          }
+        ]
+      },
+      "event": {
+        "type": "review",
+        "params": {
+          "code": "A_UNLABELED",
+          "fact": "unlabeledParts"
+        }
+      }
+    },
+    {
+      "name": "two parts overlap in the assembly coordinates",
+      "conditions": {
+        "all": [
+          {
+            "fact": "interferenceMax_mm2",
+            "operator": "greaterThan",
+            "value": 0.01
+          }
+        ]
+      },
+      "event": {
+        "type": "fail",
+        "params": {
+          "code": "A_INTERFERENCE",
+          "fact": "interferenceMax_mm2"
+        }
+      }
+    },
+    {
+      "name": "assembly weight differs from the declared weight by more than 2 %",
+      "conditions": {
+        "all": [
+          {
+            "fact": "assemblyKgRelDiff",
+            "operator": "greaterThan",
+            "value": 0.02
+          }
+        ]
+      },
+      "event": {
+        "type": "review",
+        "params": {
+          "code": "A_KG_DECLARED",
+          "fact": "assemblyKgRelDiff"
+        }
+      }
+    },
+    {
+      "name": "a recipe instance has no imported part",
+      "conditions": {
+        "all": [
+          {
+            "fact": "instancesMissing",
+            "operator": "greaterThan",
+            "value": 0
+          }
+        ]
+      },
+      "event": {
+        "type": "fail",
+        "params": {
+          "code": "A_INSTANCE_MISSING",
+          "fact": "instancesMissing"
+        }
+      }
+    },
+    {
+      "name": "placed profile size differs from the product model (dsd) size",
+      "conditions": {
+        "all": [
+          {
+            "fact": "placementSizeMismatch",
+            "operator": "greaterThan",
+            "value": 0
+          }
+        ]
+      },
+      "event": {
+        "type": "review",
+        "params": {
+          "code": "A_PLACEMENT_SIZE",
+          "fact": "placementSizeMismatch"
+        }
+      }
+    },
+    {
+      "name": "two placed instances overlap in 3D",
+      "conditions": {
+        "all": [
+          {
+            "fact": "interferenceMax_mm3",
+            "operator": "greaterThan",
+            "value": 1
+          }
+        ]
+      },
+      "event": {
+        "type": "fail",
+        "params": {
+          "code": "A_INTERFERENCE_3D",
+          "fact": "interferenceMax_mm3"
+        }
+      }
+    }
+  ]
+}

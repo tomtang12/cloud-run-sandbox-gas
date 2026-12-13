@@ -3,6 +3,11 @@
 #
 #   PROJECT_ID=my-proj [REGION=asia-east1] [SERVICE=cad-flow] [BUCKET=my-proj-cad-flow] \
 #   [CADCRAFT_PKG=/path/to/@getcadcraft/mcp | CADCRAFT_VERSION=0.13.0] bash cad_flow/deploy.sh
+#   [PLATFORM_ADMINS="ops@corp.com;ci-deploy@proj.iam.gserviceaccount.com"]  (default: your gcloud account)
+#
+# The service runs AUTH_MODE=iam: Cloud Run verifies the ID token, cad-flow reads the email and checks the caller's
+# role in companies/<id>/company.json. A platform admin creates each company first:
+#   curl -X PUT -H "Authorization: Bearer $(gcloud auth print-identity-token)" -d '{"name":"ACME","members":{"qa@acme.com":"reviewer"}}' $URL/v1/companies/acme
 #
 # Creates (idempotent): the bucket (uniform access, public access prevention, 30-day lifecycle on claims/),
 # a runtime service account with roles/storage.objectUser on that bucket ONLY, and a private Cloud Run service.
@@ -44,7 +49,7 @@ gcloud run deploy "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --source
   --cpu 2 --memory 2Gi --concurrency 4 --timeout 300 \
   --min-instances 0 --max-instances 10 --cpu-boost \
   --no-allow-unauthenticated \
-  --set-env-vars "STORE_URL=gs://${BUCKET}/cad-flow,MAX_BODY_MB=32"
+  --set-env-vars "STORE_URL=gs://${BUCKET}/cad-flow,MAX_BODY_MB=32,AUTH_MODE=iam,CONFIG_TTL_MS=10000,PLATFORM_ADMINS=${PLATFORM_ADMINS:-$(gcloud config get-value account 2>/dev/null)}"
 
 URL=$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
 echo "cad-flow: ${URL}"

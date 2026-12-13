@@ -5,3 +5,5 @@ docs
 orchestrator
 out
 *.md
+.venv
+__pycache__

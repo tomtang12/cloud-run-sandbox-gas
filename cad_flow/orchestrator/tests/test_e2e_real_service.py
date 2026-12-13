@@ -32,7 +32,7 @@ def free_port() -> int:
 
 def start_server(store_dir: Path) -> tuple[subprocess.Popen, str]:
     port = free_port()
-    env = {**os.environ, "PORT": str(port), "STORE_URL": store_dir.resolve().as_uri()}
+    env = {**os.environ, "PORT": str(port), "STORE_URL": store_dir.resolve().as_uri(), "AUTH_MODE": "none"}
     p = subprocess.Popen([NODE, "src/server.mjs"], cwd=str(CAD), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     url = f"http://127.0.0.1:{port}"
     for _ in range(100):
@@ -75,7 +75,7 @@ def test_prefect_batch_against_real_service_then_review_on_other_instance(tmp_pa
             job["declared"] = {"kgPerM": kgpm}
         (inbox / f"{jid}.json").write_text(json.dumps(job), encoding="utf-8")
 
-    report = cad_flows.cad_import_batch(str(inbox), url1, report_file=str(tmp_path / "report.json"))
+    report = cad_flows.cad_import_batch(str(inbox), url1, report_file=str(tmp_path / "report.json"), company="acme")
     by = {r["jobId"]: r for r in report["results"]}
     assert by["E2E-K1"]["status"] == "done" and by["E2E-K1"]["verdict"] == "pass"
     assert by["E2E-K11"]["status"] == "awaitingReview"
@@ -87,19 +87,22 @@ def test_prefect_batch_against_real_service_then_review_on_other_instance(tmp_pa
     else:
         assert dwg["http"] == 422 and dwg["error"]["code"] == "E_CONVERTER_MISSING"
 
-    snap = store / "jobs" / "E2E-K11" / "snapshot.json"
+    co = store / "companies" / "acme"
+    snap = co / "jobs" / "E2E-K11" / "snapshot.json"
     assert snap.exists(), "paused XState snapshot persisted in the store"
 
     # second instance resumes the snapshot written by the first
-    r = cad_flows.cad_review("E2E-K11", url2, "APPROVE", by="qa-lead", note="zero-thickness divider is a drafting line")
+    r = cad_flows.cad_review("E2E-K11", url2, "APPROVE", note="zero-thickness divider is a drafting line", company="acme")
     assert r["http"] == 200 and r["status"] == "done"
-    assert r["review"]["by"] == "qa-lead"
+    assert r["review"]["by"] == "dev@local"  # AUTH_MODE=none; on Cloud Run this is the ID token's email
     assert not snap.exists()
-    files = sorted(p.name for p in (store / "jobs" / "E2E-K11" / "artifacts").iterdir())
+    files = sorted(p.name for p in (co / "jobs" / "E2E-K11" / "artifacts").iterdir())
     assert files == ["section.jscad.js", "section.projection.svg", "section.verify.json", "summary.json"]
-    state = json.loads((store / "jobs" / "E2E-K11" / "state.json").read_text(encoding="utf-8"))
-    assert [h["state"] for h in state["history"]] == ["importing", "modeling", "verifying", "awaitingReview", "persisting", "done"]
+    state = json.loads((co / "jobs" / "E2E-K11" / "state.json").read_text(encoding="utf-8"))
+    assert [h["state"] for h in state["history"]] == ["processing", "assembling", "awaitingReview", "persisting", "done"]
+    assert (co / "library" / "parts" / "K11.json").exists()
+    assert not (store / "companies" / "beta").exists(), "nothing leaks into another company"
 
     # resubmitting the finished batch is idempotent: cached results, no new runs
-    again = cad_flows.cad_import_batch(str(inbox), url2)
+    again = cad_flows.cad_import_batch(str(inbox), url2, company="acme")
     assert {r["jobId"]: r["cached"] for r in again["results"]}["E2E-K1"] is True

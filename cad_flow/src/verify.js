@@ -10,22 +10,35 @@ const { Engine } = require('json-rules-engine');
 const { distanceToOutlines } = require('./jscad');
 
 const RULES_FILE = path.resolve(__dirname, '..', 'rules', 'verify.rules.json');
+const ASSEMBLY_RULES_FILE = path.resolve(__dirname, '..', 'rules', 'assembly.rules.json');
 const VERDICTS = ['pass', 'review', 'fail'];
 
-function loadRules(file = process.env.VERIFY_RULES || RULES_FILE) {
-  const bytes = fs.readFileSync(file);
-  const doc = JSON.parse(bytes.toString('utf8'));
+// rules document -> { doc, sha256 }. One validator for both tiers: section rules (V_*) and assembly rules (A_*).
+// A company override arrives as bytes from the store; the default comes from the image.
+function parseRules(bytes, { prefix = 'V', source = 'rules' } = {}) {
+  const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(typeof bytes === 'string' ? bytes : JSON.stringify(bytes));
+  let doc;
+  try { doc = JSON.parse(buf.toString('utf8')); } catch (e) { throw Object.assign(new Error(`${source}: JSON 無效（${e.message}）`), { code: 'E_RULES_INVALID', status: 400, details: { problems: ['json'] } }); }
   const attrs = new Set((doc.attributes || []).map((a) => a.name));
   const problems = [];
+  const code = new RegExp(`^${prefix}_[A-Z][A-Z0-9_]*$`);
   if (!Array.isArray(doc.decisions) || !doc.decisions.length) problems.push('decisions 為空');
   for (const [i, d] of (doc.decisions || []).entries()) {
     const ev = d.event || {};
     if (!['fail', 'review'].includes(ev.type)) problems.push(`decisions[${i}]: event.type 必須是 fail | review`);
-    if (!ev.params || !/^V_[A-Z_]+$/.test(ev.params.code || '')) problems.push(`decisions[${i}]: event.params.code 必須是 V_*`);
+    if (!ev.params || !code.test(ev.params.code || '')) problems.push(`decisions[${i}]: event.params.code 必須是 ${prefix}_*`);
     for (const c of (d.conditions && d.conditions.all) || []) if (!attrs.has(c.fact)) problems.push(`decisions[${i}]: fact ${c.fact} 未列在 attributes`);
   }
-  if (problems.length) throw Object.assign(new Error(`驗證規則無效（${problems.length} 項）`), { code: 'E_RULES_INVALID', details: { problems } });
-  return { doc, sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
+  if (problems.length) throw Object.assign(new Error(`${source}: 驗證規則無效（${problems.length} 項）：${problems.slice(0, 3).join('；')}`), { code: 'E_RULES_INVALID', status: 400, details: { problems } });
+  return { doc, sha256: crypto.createHash('sha256').update(buf).digest('hex') };
+}
+
+function loadRules(file = process.env.VERIFY_RULES || RULES_FILE) {
+  return parseRules(fs.readFileSync(file), { prefix: 'V', source: path.basename(file) });
+}
+
+function loadAssemblyRules(file = process.env.ASSEMBLY_RULES || ASSEMBLY_RULES_FILE) {
+  return parseRules(fs.readFileSync(file), { prefix: 'A', source: path.basename(file) });
 }
 
 const rel = (a, b) => (b === 0 ? (a === 0 ? 0 : Infinity) : Math.abs(a - b) / Math.abs(b));
@@ -99,4 +112,4 @@ async function verifySection(imp, built, opts, rules = loadRules()) {
 
 const worst = (verdicts) => VERDICTS[Math.max(0, ...verdicts.map((v) => VERDICTS.indexOf(v)))];
 
-module.exports = { loadRules, computeFacts, evaluate, verifySection, worst, RULES_FILE };
+module.exports = { parseRules, loadRules, loadAssemblyRules, computeFacts, evaluate, verifySection, worst, RULES_FILE, ASSEMBLY_RULES_FILE };

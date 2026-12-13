@@ -58,13 +58,13 @@ jobs:
         run: docker build -t cad-flow:ci cad_flow
       - name: Smoke test
         run: |
-          docker run -d --name cf -p 8080:8080 -e STORE_URL=memory: cad-flow:ci
+          docker run -d --name cf -p 8080:8080 -e STORE_URL=memory: -e AUTH_MODE=none cad-flow:ci
           for i in $(seq 1 30); do curl -sf http://localhost:8080/healthz && break; sleep 1; done
           B64=$(base64 -w0 cad_flow/test/fixtures/K1.dxf)
           printf '{"jobId":"CI-K1","material":"AL6063-T5","length":1000,"declared":{"kgPerM":0.707},"sources":{"section":{"name":"K1.dxf","base64":"%s"}}}' "$B64" > job.json
-          code=$(curl -s -o out.json -w '%{http_code}' -X POST http://localhost:8080/v1/jobs -H 'content-type: application/json' --data-binary @job.json)
+          code=$(curl -s -o out.json -w '%{http_code}' -X POST http://localhost:8080/v1/companies/ci/jobs -H 'content-type: application/json' --data-binary @job.json)
           cat out.json; echo
           test "$code" = 200
           grep -q '"verdict":"pass"' out.json
-          curl -sf http://localhost:8080/v1/jobs/CI-K1/artifacts/section.projection.svg | grep -q '<svg'
+          curl -sf http://localhost:8080/v1/companies/ci/jobs/CI-K1/artifacts/section.projection.svg | grep -q '<svg'
           docker rm -f cf

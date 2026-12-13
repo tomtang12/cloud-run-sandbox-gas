@@ -1,6 +1,9 @@
 # Alibaba Cloud Function Compute 3.0 (custom container) for cad-flow. Used by `s deploy` (Serverless Devs, fc3 component)
 # locally or from .github/workflows/cad-flow-deploy.yml. Values come from environment variables.
 # NOTE: STORE_URL=oss:// needs src/store/oss.js (design in docs/DEPLOY-cloudrun-vs-aliyun-fc.md 3.2) — not implemented yet.
+# NOTE: multi-company roles need a verified caller identity. On FC nothing verifies a Google ID token, so the server
+#       refuses to start without an explicit AUTH_MODE. Put an API gateway that verifies the JWT in front of an
+#       authType: function trigger, then set AUTH_MODE: iam. AUTH_MODE: none (no role checks) is for dev only.
 edition: 3.0.0
 name: cad-flow
 access: default
@@ -32,4 +35,4 @@ resources:
           triggerType: http
           triggerConfig:
             authType: anonymous
-            methods: [GET, POST]
+            methods: [GET, POST, PUT, DELETE]
