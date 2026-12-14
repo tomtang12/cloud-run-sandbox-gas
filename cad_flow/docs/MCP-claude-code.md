@@ -93,4 +93,4 @@ Windows PowerShell 要改用 `$env:CAD_FLOW_URL="https://..."`。你的 Google �
 
 `claude mcp list` 能看到兩個專案層 server，狀態是「Pending approval」。這是正常的：專案層 server 第一次使用前，要由使用者在互動模式中核准。
 
-整體測試：Node 121 項，有 CadCraft 時全部通過；沒有 CadCraft 時 118 項通過、3 項略過。
+整體測試：Node 125 項（加入部署 workflow 測試之後），有 CadCraft 時全部通過；沒有 CadCraft 時 122 項通過、3 項略過。

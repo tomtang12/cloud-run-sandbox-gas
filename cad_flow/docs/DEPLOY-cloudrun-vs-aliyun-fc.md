@@ -477,10 +477,12 @@ STORE_URL=file://$PWD/out/store CADCRAFT_PKG=/path/to/@getcadcraft/mcp node --wa
 git push tag cad-flow-v*  ──►  test（npm ci → 從 npm 取得 CadCraft → npm test，DWG 測試不略過）
    或手動 Run workflow          │
                                 ├─► cloudrun（有設定 GCP_PROJECT_ID 才執行）
-                                │     WIF 登入 → docker build → 推送到 Artifact Registry
-                                │     → gcloud run deploy --no-traffic --tag canary
+                                │     auth@v3（WIF 登入）→ docker build → 推送到 Artifact Registry
+                                │     → deploy-cloudrun@v3（新 revision cad-flow-r<執行次數>-<重試次數>-<sha>，
+                                │       no_traffic + tag canary；第一次部署直接 100 %）
                                 │     → 用 ID token 對 canary 執行 /healthz 和 K1.dxf（必須 pass）
-                                │     → update-traffic --to-latest（失敗則停止，舊版繼續服務）
+                                │     → update-traffic --to-revisions <剛測過的 revision>=100
+                                │       （smoke 失敗就停止，舊版繼續服務）
                                 │
                                 └─► fc（FC_ENABLED=true 才執行）
                                       docker build → 推送到 ACR → s deploy -t cad_flow/s.yaml
@@ -492,6 +494,7 @@ git push tag cad-flow-v*  ──►  test（npm ci → 從 npm 取得 CadCraft �
 - **沒有設定的雲端會自動略過**：沒有 `GCP_PROJECT_ID` 就不部署 Cloud Run，`FC_ENABLED` 不是 `true` 就不部署 FC，workflow 不會因此失敗。
 - **image tag** 格式為 `<git tag>-<commit 前 7 碼>`，每個版本都能追溯，回滾時直接指定舊的 tag 即可。
 - **手動執行**：在 Actions 頁面選 **cad-flow deploy → Run workflow**，`target` 可以選 `cloudrun`、`fc` 或 `both`。
+- **部署動作使用官方 [`google-github-actions/deploy-cloudrun@v3`](https://github.com/google-github-actions/deploy-cloudrun)**。詳細說明（各輸入的用法，以及為什麼切換流量改用 gcloud）見 `docs/DEPLOY-github-actions-deploy-cloudrun.md`。
 
 ### 7.2 Cloud Run：一次性設定（約 10 分鐘）
 

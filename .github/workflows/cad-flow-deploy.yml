@@ -1,6 +1,7 @@
 name: cad-flow deploy
 
 # Push a tag cad-flow-v* (or run manually) -> test -> build ONE image -> Cloud Run and/or Alibaba Cloud FC.
+# Cloud Run uses google-github-actions/auth@v3 (WIF, no key) + deploy-cloudrun@v3 (canary revision -> smoke -> traffic).
 # Setup (once): cad_flow/docs/DEPLOY-cloudrun-vs-aliyun-fc.md section 7.
 #
 #   Cloud Run  vars:    GCP_PROJECT_ID, GCP_REGION (default asia-east1), CAD_FLOW_BUCKET (default <project>-cad-flow), CAD_PLATFORM_ADMINS
@@ -60,13 +61,15 @@ jobs:
       REGION: ${{ vars.GCP_REGION || 'asia-east1' }}
       BUCKET: ${{ vars.CAD_FLOW_BUCKET || format('{0}-cad-flow', vars.GCP_PROJECT_ID) }}
       TAG: ${{ needs.test.outputs.tag }}
+      SERVICE: cad-flow
     steps:
       - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
+      - id: auth
+        uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_DEPLOY_SA }}
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@v3
       - name: Vendor CadCraft
         run: |
           npm pack "@getcadcraft/mcp@${CADCRAFT_VERSION}" --silent
@@ -78,37 +81,59 @@ jobs:
           docker build -t "$IMAGE" cad_flow
           docker push "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-      - name: Deploy (new revision, no traffic yet; the very first deploy creates the service)
+      - name: First deploy? (no_traffic / tag are only valid on an existing service)
+        id: first
         run: |
-          # --no-traffic / --tag are only valid on an existing service: the first run deploys straight to 100 %,
-          # the smoke test below then runs against the service URL instead of the canary tag.
-          if gcloud run services describe cad-flow --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then
-            CANARY="--no-traffic --tag canary"; echo "FIRST_DEPLOY=0" >> "$GITHUB_ENV"
+          # unique per run attempt: a re-run must not collide with an existing revision name
+          echo "SUFFIX=r${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          if gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" >/dev/null 2>&1; then
+            echo "FIRST_DEPLOY=0" >> "$GITHUB_ENV"; { echo "no_traffic=true"; echo "tag=canary"; } >> "$GITHUB_OUTPUT"
           else
-            CANARY=""; echo "FIRST_DEPLOY=1" >> "$GITHUB_ENV"
+            echo "FIRST_DEPLOY=1" >> "$GITHUB_ENV"; { echo "no_traffic=false"; echo "tag="; } >> "$GITHUB_OUTPUT"
           fi
-          gcloud run deploy cad-flow --project "$PROJECT_ID" --region "$REGION" --image "$IMAGE" \
-            --service-account "cad-flow-runtime@${PROJECT_ID}.iam.gserviceaccount.com" \
-            --cpu 2 --memory 2Gi --concurrency 4 --timeout 300 --min-instances 0 --max-instances 10 --cpu-boost \
-            --no-allow-unauthenticated \
-            --update-env-vars "STORE_URL=gs://${BUCKET}/cad-flow,MAX_BODY_MB=32,AUTH_MODE=iam,PLATFORM_ADMINS=${{ secrets.GCP_DEPLOY_SA }};${{ vars.CAD_PLATFORM_ADMINS }}" \
-            $CANARY
+      - name: Deploy revision (google-github-actions/deploy-cloudrun)
+        id: deploy
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: ${{ env.SERVICE }}
+          project_id: ${{ env.PROJECT_ID }}
+          region: ${{ env.REGION }}
+          image: ${{ env.IMAGE }}
+          # existing service: new revision tagged "canary" with 0 % traffic; first deploy: straight to 100 %
+          no_traffic: ${{ steps.first.outputs.no_traffic }}
+          tag: ${{ steps.first.outputs.tag }}
+          suffix: ${{ env.SUFFIX }}   # revision = cad-flow-<suffix>; traffic is moved to exactly this revision
+          env_vars_update_strategy: merge   # keep env vars set by hand in the console (e.g. CONFIG_TTL_MS)
+          env_vars: |-
+            STORE_URL=gs://${{ env.BUCKET }}/cad-flow
+            MAX_BODY_MB=32
+            AUTH_MODE=iam
+            PLATFORM_ADMINS=${{ secrets.GCP_DEPLOY_SA }};${{ vars.CAD_PLATFORM_ADMINS }}
+          labels: |-
+            app=cad-flow
+            release=${{ env.SUFFIX }}
+          # new services are private by default; the action recommends not touching --allow-unauthenticated
+          flags: >-
+            --service-account=cad-flow-runtime@${{ env.PROJECT_ID }}.iam.gserviceaccount.com
+            --cpu=2 --memory=2Gi --concurrency=4 --timeout=300
+            --min-instances=0 --max-instances=10 --cpu-boost
       - name: Resolve URLs
         run: |
-          SVC_URL=$(gcloud run services describe cad-flow --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
+          SVC_URL=$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
           echo "SVC_URL=$SVC_URL" >> "$GITHUB_ENV"
           if [ "$FIRST_DEPLOY" = 1 ]; then echo "CANARY_URL=$SVC_URL" >> "$GITHUB_ENV"
           else echo "CANARY_URL=${SVC_URL/https:\/\//https://canary---}" >> "$GITHUB_ENV"; fi
+          echo "action url output: ${{ steps.deploy.outputs.url }}"
       - name: ID token for the private service
         id: idtok
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_DEPLOY_SA }}
           token_format: id_token
           id_token_audience: ${{ env.SVC_URL }}
           id_token_include_email: true
-      - name: Smoke test the canary (K1.dxf must pass), then shift traffic
+      - name: Smoke test the new revision (K1.dxf must pass)
         env:
           TOKEN: ${{ steps.idtok.outputs.id_token }}
         run: |
@@ -121,8 +146,11 @@ jobs:
           cat out.json; echo
           test "$code" = 200
           grep -q '"verdict":"pass"' out.json
-          gcloud run services update-traffic cad-flow --project "$PROJECT_ID" --region "$REGION" --to-latest
-          echo "deployed: $SVC_URL"
+      - name: Shift 100 % traffic to the new revision (only after the smoke test passed)
+        # gcloud, not deploy-cloudrun: that action always runs `run deploy` first, even with only revision_traffic set
+        if: env.FIRST_DEPLOY == '0'
+        run: gcloud run services update-traffic "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --to-revisions "${SERVICE}-${SUFFIX}=100"
+      - run: 'echo "deployed: $SVC_URL ($IMAGE, revision ${SERVICE}-${SUFFIX})"'
 
   fc:
     needs: test

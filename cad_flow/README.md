@@ -56,7 +56,7 @@ Prefect（orchestrator/cad_flows.py）      找工作、扇出、只重試暫時
 ```bash
 cd cad_flow
 npm ci
-npm test                                   # 121 項 node:test（沒有 CadCraft 時 3 項真實 DWG 測試會略過）
+npm test                                   # 125 項 node:test（沒有 CadCraft 時 3 項真實 DWG 測試會略過）
 CADCRAFT_PKG=/path/to/@getcadcraft/mcp npm test     # 含真實 DWG 轉換
 
 # Prefect（Python 3.12）
