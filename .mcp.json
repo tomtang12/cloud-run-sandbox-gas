@@ -13,7 +13,7 @@
       "command": "node",
       "args": ["cad_flow/src/mcp-stdio.mjs"],
       "env": {
-        "CAD_FLOW_URL": "${CAD_FLOW_URL:-https://cad-flow-REPLACE.a.run.app}"
+        "CAD_FLOW_URL": "${CAD_FLOW_URL:-https://cad-flow-mlpg3qgwna-de.a.run.app}"
       }
     }
   }

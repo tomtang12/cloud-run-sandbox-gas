@@ -81,7 +81,10 @@ export function proxyHandler(env = process.env, { fetchFn = fetch, tokenFn, now 
     let auth;
     try { auth = token(); } catch (e) {
       if (msg.id === undefined) return null;
-      return toolErrorOrRpc(msg, Object.assign(new Error(`取得 ID token 失敗（gcloud auth login，或設定 CAD_FLOW_TOKEN）：${e.message.split('\n')[0]}`), { code: 'E_UNAUTHENTICATED' }));
+      const why = `取得 ID token 失敗（gcloud auth login，或設定 CAD_FLOW_TOKEN）：${e.message.split('\n')[0]}`;
+      // no gcloud / not logged in at startup: start anyway with no tools and say why (not a "failed" server)
+      if (['initialize', 'tools/list', 'ping'].includes(msg.method)) return unconfiguredHandler(base, `${why}。修好後重新啟動 Claude Code（/mcp）。`)(msg);
+      return toolErrorOrRpc(msg, Object.assign(new Error(why), { code: 'E_UNAUTHENTICATED' }));
     }
     const r = await fetchFn(`${base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${auth}` }, body: JSON.stringify(msg) });
     if (r.status === 202 || msg.id === undefined) return null;
@@ -94,7 +97,7 @@ export function proxyHandler(env = process.env, { fetchFn = fetch, tokenFn, now 
 // a failed tools/call is a tool result the agent can read; anything else is a JSON-RPC error
 function toolErrorOrRpc(msg, e) {
   if (msg.method === 'tools/call') return toolError(msg.id, e);
-  return { jsonrpc: '2.0', id: msg.id ?? null, error: { code: -32000, message: `${e.code}: ${e.message}` } };
+  return { jsonrpc: '2.0', id: msg.id ?? null, error: { code: -32000, message: `${e.code || 'E_UPSTREAM'}: ${e.message}` } };
 }
 
 // ---------------------------------------------------------------- stdio loop
@@ -120,15 +123,16 @@ export function serve(handler, { input = process.stdin, output = process.stdout 
 }
 
 // .mcp.json ships a placeholder URL: answer politely (no tools, an instruction) instead of failing every call
-export function unconfiguredHandler(url) {
-  log(`CAD_FLOW_URL is still the placeholder (${url}); set it to the Cloud Run URL`);
+const NOT_SET = '尚未設定：請設定環境變數 CAD_FLOW_URL=https://<cad-flow 服務網址>，並先 gcloud auth login，再重新啟動 Claude Code。';
+export function unconfiguredHandler(url, instructions = NOT_SET) {
+  log(instructions === NOT_SET ? `CAD_FLOW_URL is still the placeholder (${url}); set it to the Cloud Run URL` : `${url}: ${instructions}`);
   return async (msg) => {
     if (msg.id === undefined) return null;
     const ok = (result) => ({ jsonrpc: '2.0', id: msg.id, result });
-    if (msg.method === 'initialize') return ok({ protocolVersion: (msg.params && msg.params.protocolVersion) || '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'cad-flow-cloudrun', version: 'unconfigured' }, instructions: '尚未設定：請設定環境變數 CAD_FLOW_URL=https://<cad-flow 服務網址>，並先 gcloud auth login，再重新啟動 Claude Code。' });
+    if (msg.method === 'initialize') return ok({ protocolVersion: (msg.params && msg.params.protocolVersion) || '2025-06-18', capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'cad-flow-cloudrun', version: 'unconfigured' }, instructions });
     if (msg.method === 'tools/list') return ok({ tools: [] });
     if (msg.method === 'ping') return ok({});
-    return { jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: 'CAD_FLOW_URL 未設定' } };
+    return { jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: instructions } };
   };
 }
 

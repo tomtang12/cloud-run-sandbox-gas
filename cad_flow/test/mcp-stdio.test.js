@@ -106,6 +106,19 @@ test('placeholder CAD_FLOW_URL: starts, no tools, tells the user what to set (Cl
   } finally { await c.close(); }
 });
 
+test('real CAD_FLOW_URL but no gcloud / not logged in: still starts, no tools, says how to fix (not a failed server)', async () => {
+  const c = spawnServer({ CAD_FLOW_URL: 'https://cad-flow-test.a.run.app', CAD_FLOW_TOKEN: '', PATH: path.join(os.tmpdir(), 'no-gcloud-here') });
+  try {
+    const init = await c.request('initialize', { protocolVersion: '2025-06-18' });
+    assert.equal(init.result.serverInfo.name, 'cad-flow-cloudrun');
+    assert.match(init.result.instructions, /取得 ID token 失敗.*gcloud auth login/);
+    assert.deepEqual((await c.request('tools/list', {})).result.tools, []);
+    const r = await c.request('tools/call', { name: 'cadflow_app_info', arguments: {} });
+    assert.equal(r.result.isError, true);
+    assert.equal(r.result.structuredContent.error.code, 'E_UNAUTHENTICATED');
+  } finally { await c.close(); }
+});
+
 test('proxy mode: forwards to a real server (AUTH_MODE=iam) with the ID token; roles come from the service', async () => {
   const { createServer } = await import('../src/server.mjs');
   const { createStore } = require('../src/store');

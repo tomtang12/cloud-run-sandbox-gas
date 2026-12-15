@@ -17,7 +17,7 @@ repo 根目錄的 `.mcp.json` 定義了兩個 MCP server。在這個專案開啟
     "cad-flow":          { "type": "stdio", "command": "node", "args": ["cad_flow/src/mcp-stdio.mjs"],
                            "env": { "CAD_USER": "${CAD_USER:-dev@local}" } },
     "cad-flow-cloudrun": { "type": "stdio", "command": "node", "args": ["cad_flow/src/mcp-stdio.mjs"],
-                           "env": { "CAD_FLOW_URL": "${CAD_FLOW_URL:-https://cad-flow-REPLACE.a.run.app}" } }
+                           "env": { "CAD_FLOW_URL": "${CAD_FLOW_URL:-https://cad-flow-mlpg3qgwna-de.a.run.app}" } }
   }
 }
 ```
@@ -26,7 +26,8 @@ repo 根目錄的 `.mcp.json` 定義了兩個 MCP server。在這個專案開啟
 
 - **為什麼用 stdio，而不是直接寫 `"type": "http"`？** Cloud Run 服務是私有的，需要 Google ID token，而 token 每小時就會過期。用 http 型別只能寫死 header，過期就失效。stdio 代理會自己執行 `gcloud auth print-identity-token`，並每 45 分鐘更新一次。
 - **每個 `${VAR}` 都有預設值。** Claude Code 遇到沒有預設值又沒設定的變數，會整個 `.mcp.json` 都讀不進來。
-- **`CAD_FLOW_URL` 還是預設的 `REPLACE` 時**，`cad-flow-cloudrun` 仍會正常啟動，但不提供任何工具，只在說明裡提示要設定網址。這樣 Claude Code 不會顯示「連線失敗」。
+- **預設網址就是正式的 Cloud Run 服務**（`cad-flow-mlpg3qgwna-de`）。只要 `gcloud auth login` 就能用；要連其他環境，再用 `CAD_FLOW_URL` 覆蓋。
+- **沒有 gcloud、沒有登入，或網址是 `REPLACE` 佔位值時**，`cad-flow-cloudrun` 仍會正常啟動，但不提供任何工具，並在說明裡寫出原因與修正方法。這樣 Claude Code 不會只顯示「連線失敗」。
 
 ## 2. 使用步驟
 
@@ -93,4 +94,12 @@ Windows PowerShell 要改用 `$env:CAD_FLOW_URL="https://..."`。你的 Google �
 
 `claude mcp list` 能看到兩個專案層 server，狀態是「Pending approval」。這是正常的：專案層 server 第一次使用前，要由使用者在互動模式中核准。
 
-整體測試：Node 125 項（加入部署 workflow 測試之後），有 CadCraft 時全部通過；沒有 CadCraft 時 122 項通過、3 項略過。
+另外，`test/mcp-stdio.test.js` 也測試「有網址但沒有 gcloud」的情況：server 正常啟動、0 個工具、說明提示 `gcloud auth login`。
+
+整體測試：Node 132 項，有 CadCraft 時全部通過；沒有 CadCraft 時 129 項通過、3 項略過。
+
+## 6. 完整讀寫測試（14 個工具，含 Cloud Run）
+
+- **腳本**：`node cad_flow/tools/mcp-fullflow.mjs`。用 Claude Code 的方式啟動 MCP server，共 43 項檢查、14/14 個工具。設定 `CAD_FLOW_URL`、`CAD_FLOW_TOKEN` 就會對 Cloud Run 執行。`test/mcp-fullflow.test.js` 在 CI 裡跑本機和代理（IAM）兩種模式。
+- **給 AI 的提示詞**：`docs/PROMPT-cloudrun-mcp-full-test.md`。可以直接貼給 Claude Code，讓它只用 `cad-flow-cloudrun` 把雲端的每個功能讀寫一遍，最後寫出報告。
+- **PR 報告**：`docs/PR-cloudrun-mcp-server.md`。
