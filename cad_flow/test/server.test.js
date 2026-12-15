@@ -33,9 +33,14 @@ async function call(method, p, who, body) {
 const mcp = (who, method, params, id = 1) => call('POST', '/mcp', who, { jsonrpc: '2.0', id, method, params });
 const tool = async (who, name, args) => (await mcp(who, 'tools/call', { name, arguments: args })).body.result;
 
-test('GET /healthz (no token) and 401 without a token elsewhere', async () => {
-  const h = await call('GET', '/healthz');
+test('GET /health and /healthz (no token) and 401 without a token elsewhere', async () => {
+  // /health is the one that works on Cloud Run: Google answers paths ending in "z" (/healthz) itself with 404
+  const hz = await call('GET', '/healthz');
+  assert.equal(hz.status, 200);
+  const h = await call('GET', '/health');
   assert.equal(h.status, 200);
+  assert.deepEqual(h.body, hz.body);
+  assert.equal((await call('GET', '/healthzz')).status, 404);
   assert.equal(h.body.auth, 'iam');
   assert.equal(h.body.store, 'gs://cad-bucket/http');
   assert.match(h.body.versions.importer, /^1\.0\.0-/);

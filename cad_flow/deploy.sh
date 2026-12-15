@@ -54,4 +54,4 @@ gcloud run deploy "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --source
 URL=$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')
 echo "cad-flow: ${URL}"
 echo "store:    gs://${BUCKET}/cad-flow"
-echo "smoke:    curl -s -H \"Authorization: Bearer \$(gcloud auth print-identity-token)\" ${URL}/healthz"
+echo "smoke:    curl -s -H \"Authorization: Bearer \$(gcloud auth print-identity-token)\" ${URL}/health   (not /healthz: Cloud Run reserves paths ending in z)"

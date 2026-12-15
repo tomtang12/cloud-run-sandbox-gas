@@ -148,9 +148,9 @@ function cadConfigResolve(codes, recipeId, companyId) {
   return r.body;
 }
 
-/** Health check of the cad-flow service. */
+/** Health check of the cad-flow service. /health, not /healthz: Cloud Run answers paths ending in "z" itself (404). */
 function cadHealth() {
-  var r = cadFetch_("get", "/healthz");
+  var r = cadFetch_("get", "/health");
   console.log(r.code + " " + JSON.stringify(r.body));
   return r.body;
 }

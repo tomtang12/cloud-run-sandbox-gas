@@ -56,10 +56,10 @@ test('cloudrun job: build -> first? -> deploy -> URLs -> ID token -> smoke -> tr
   const shift = step(/Shift 100 %/);
   assert.match(shift, /if: env.FIRST_DEPLOY == '0'/);
   assert.match(shift, /--to-revisions "\$\{SERVICE\}-\$\{SUFFIX\}=100"/, 'exactly the smoke-tested revision, not LATEST');
-  const smoke = runBlock(step(/Smoke test/));
-  assert.match(smoke, /test "\$code" = 200/);
-  assert.match(smoke, /grep -q '"verdict":"pass"'/);
-  assert.match(smoke, /\/v1\/companies\/gh-smoke\/jobs/);
+  const smoke = step(/Smoke test/);
+  assert.match(smoke, /BASE_URL="\$CANARY_URL"/);
+  assert.match(smoke, /SMOKE_DWG=1 EXPECT_PRIVATE=1 bash cad_flow\/tools\/smoke\.sh/);
+  assert.match(smoke, /TOKEN: \$\{\{ steps\.idtok\.outputs\.id_token \}\}/);
 });
 
 function stub(exists) {

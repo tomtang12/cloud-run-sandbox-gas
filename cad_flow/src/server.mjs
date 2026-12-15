@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Cloud Run service: DWG/DXF -> JSCAD -> verified 2D, for many companies. Stateless per instance; all state in STORE_URL.
 //
-//   GET  /healthz
+//   GET  /health        (also /healthz; Cloud Run reserves paths ending in "z" and answers /healthz itself with 404)
 //   GET|PUT /v1/companies/:cid                                profile: { name, members: { email: admin|reviewer|member } }
 //   POST /v1/companies/:cid/jobs                              { jobId, mode?, recipeId?, length, material, sources, bom?, ... }
 //                                                             -> 200 done | 202 awaitingReview | 422 failed | 503 transient
@@ -90,9 +90,10 @@ export function createServer(opts = {}) {
   const version = rt.versions.app;
   const dec = decodeURIComponent;
   const C = '/v1/companies/([^/]+)';
+  const HEALTH = new Set(['/health', '/healthz']);
 
   const routes = [
-    ['GET', /^\/healthz$/, async () => ({ body: { ...(await api.health()), dwg: opts.convert ? 'injected' : pkgDir() ? 'cadcraft' : 'missing' } })],
+    ['GET', /^\/healthz?$/, async () => ({ body: { ...(await api.health()), dwg: opts.convert ? 'injected' : pkgDir() ? 'cadcraft' : 'missing' } })],
     ['POST', /^\/mcp$/, async (req, m, who) => handleMcp(await readJson(req), { api, who, version })],
     ['GET', new RegExp(`^${C}$`), async (req, m, who) => ({ body: await api.getCompany(who, { companyId: dec(m[1]) }) })],
     ['PUT', new RegExp(`^${C}$`), async (req, m, who) => ({ body: await api.putCompany(who, { companyId: dec(m[1]), profile: await readJson(req) }) })],
@@ -127,7 +128,7 @@ export function createServer(opts = {}) {
     try {
       const route = routes.find(([meth, re]) => meth === req.method && re.test(url.pathname));
       if (!route) throw Object.assign(new Error(`${req.method} ${url.pathname}`), { status: 404, code: 'E_NOT_FOUND' });
-      who = url.pathname === '/healthz' ? null : identityOf(req.headers, mode);
+      who = HEALTH.has(url.pathname) ? null : identityOf(req.headers, mode);
       const r = await route[2](req, url.pathname.match(route[1]), who, url);
       status = r.status || 200;
       if (r.body === null) { res.writeHead(status); res.end(); } else {

@@ -133,19 +133,14 @@ jobs:
           token_format: id_token
           id_token_audience: ${{ env.SVC_URL }}
           id_token_include_email: true
-      - name: Smoke test the new revision (K1.dxf must pass)
+      - name: Smoke test the new revision (every function once; K1.dxf and K1.dwg must pass)
         env:
           TOKEN: ${{ steps.idtok.outputs.id_token }}
-        run: |
-          B64=$(base64 -w0 cad_flow/test/fixtures/K1.dxf)
-          printf '{"jobId":"gh-smoke-%s","material":"AL6063-T5","length":1000,"declared":{"kgPerM":0.707},"sources":{"section":{"name":"K1.dxf","base64":"%s"}}}' "$GITHUB_RUN_ID" "$B64" > job.json
-          curl -fsS -H "Authorization: Bearer $TOKEN" "$CANARY_URL/healthz"; echo
-          # the deploy SA is a platform admin (PLATFORM_ADMINS above): it owns the smoke company
-          curl -fsS -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"name":"GitHub smoke"}' "$CANARY_URL/v1/companies/gh-smoke"; echo
-          code=$(curl -s -o out.json -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' --data-binary @job.json "$CANARY_URL/v1/companies/gh-smoke/jobs")
-          cat out.json; echo
-          test "$code" = 200
-          grep -q '"verdict":"pass"' out.json
+        # /health, not /healthz: Cloud Run answers paths ending in "z" itself with 404.
+        # The deploy SA is a platform admin (PLATFORM_ADMINS above): it creates the smoke company.
+        run: >-
+          BASE_URL="$CANARY_URL" COMPANY=gh-smoke RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          SMOKE_DWG=1 EXPECT_PRIVATE=1 bash cad_flow/tools/smoke.sh
       - name: Shift 100 % traffic to the new revision (only after the smoke test passed)
         # gcloud, not deploy-cloudrun: that action always runs `run deploy` first, even with only revision_traffic set
         if: env.FIRST_DEPLOY == '0'
