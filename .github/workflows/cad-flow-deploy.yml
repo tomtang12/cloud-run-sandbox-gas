@@ -4,9 +4,10 @@ name: cad-flow deploy
 # Cloud Run uses google-github-actions/auth@v3 (WIF, no key) + deploy-cloudrun@v3 (canary revision -> smoke -> traffic).
 # Setup (once): cad_flow/docs/DEPLOY-cloudrun-vs-aliyun-fc.md section 7.
 #
-#   Cloud Run  vars:    GCP_PROJECT_ID, GCP_REGION (default asia-east1), CAD_FLOW_BUCKET (default <project>-cad-flow), CAD_PLATFORM_ADMINS
+#   Cloud Run  vars:    GCP_PROJECT_ID, GCP_REGION (default asia-east1), CAD_FLOW_BUCKET (default <project>-cad-flow)
 #              one-time GCP side: PROJECT_ID=.. GH_REPO=owner/repo bash cad_flow/setup-github-cloudrun.sh (Cloud Shell)
-#              secrets: GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SA
+#              secrets: GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SA, CAD_PLATFORM_ADMINS (emails; a secret because the
+#                       deploy log is public and Actions prints variables unmasked)
 #   FC         vars:    FC_ENABLED=true, ALIYUN_REGION (default cn-hangzhou), ACR_NAMESPACE, ALIYUN_UID, OSS_BUCKET
 #              secrets: ALIYUN_ACCESS_KEY_ID, ALIYUN_ACCESS_KEY_SECRET, ACR_USERNAME, ACR_PASSWORD, CAD_FLOW_TOKEN
 
@@ -39,8 +40,8 @@ jobs:
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm, cache-dependency-path: cad_flow/package-lock.json }
       - run: npm ci
       - name: Fetch CadCraft (DWG tests run instead of skip)
@@ -63,7 +64,11 @@ jobs:
       TAG: ${{ needs.test.outputs.tag }}
       SERVICE: cad-flow
     steps:
-      - uses: actions/checkout@v4
+      - name: CAD_PLATFORM_ADMINS must be a secret, not a variable (variables are printed in the public log)
+        if: vars.CAD_PLATFORM_ADMINS != ''
+        run: |
+          echo "::warning::Repository variable CAD_PLATFORM_ADMINS is ignored and visible to anyone. Move it to a secret: gh secret set CAD_PLATFORM_ADMINS --body \"\$(gh variable get CAD_PLATFORM_ADMINS)\" && gh variable delete CAD_PLATFORM_ADMINS"
+      - uses: actions/checkout@v5
       - id: auth
         uses: google-github-actions/auth@v3
         with:
@@ -108,7 +113,7 @@ jobs:
             STORE_URL=gs://${{ env.BUCKET }}/cad-flow
             MAX_BODY_MB=32
             AUTH_MODE=iam
-            PLATFORM_ADMINS=${{ secrets.GCP_DEPLOY_SA }};${{ vars.CAD_PLATFORM_ADMINS }}
+            PLATFORM_ADMINS=${{ secrets.GCP_DEPLOY_SA }};${{ secrets.CAD_PLATFORM_ADMINS }}
           labels: |-
             app=cad-flow
             release=${{ env.SUFFIX }}
@@ -156,8 +161,8 @@ jobs:
       REGION: ${{ vars.ALIYUN_REGION || 'cn-hangzhou' }}
       TAG: ${{ needs.test.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Vendor CadCraft
         run: |

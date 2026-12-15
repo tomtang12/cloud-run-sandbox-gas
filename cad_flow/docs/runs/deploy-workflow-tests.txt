@@ -1,12 +1,15 @@
-✔ cloudrun job: WIF auth@v3, deploy-cloudrun@v3 with the right inputs, no keys, private service (3.1442ms)
-✔ cloudrun job: build -> first? -> deploy -> URLs -> ID token -> smoke -> traffic, traffic only after the smoke test (4.645ms)
-✔ shell steps, existing service: canary revision with no traffic, canary URL, traffic to exactly that revision (1085.5935ms)
-✔ shell steps, first deploy: straight to 100 %, no tag, smoke test against the service URL (938.4952ms)
-ℹ tests 4
+✔ cloudrun job: WIF auth@v3, deploy-cloudrun@v3 with the right inputs, no keys, private service (3.093ms)
+✔ cloudrun job: build -> first? -> deploy -> URLs -> ID token -> smoke -> traffic, traffic only after the smoke test (3.3817ms)
+✔ shell steps, existing service: canary revision with no traffic, canary URL, traffic to exactly that revision (1324.9059ms)
+✔ shell steps, first deploy: straight to 100 %, no tag, smoke test against the service URL (952.688ms)
+✔ smoke.sh passes against a good service (iam identity, platform admin): every check (32909.1745ms)
+✔ smoke.sh fails loudly: not a platform admin, no token, open service when private expected, missing DWG engine, dead URL (9557.563ms)
+✔ no client calls a path ending in "z" (Cloud Run answers /healthz, /readyz, ... itself with 404) (18.7905ms)
+ℹ tests 7
 ℹ suites 0
-ℹ pass 4
+ℹ pass 7
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 2469.4295
+ℹ duration_ms 46073.8723

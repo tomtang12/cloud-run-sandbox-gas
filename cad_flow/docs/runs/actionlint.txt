@@ -1,15 +1,1 @@
-verbose: Linting 2 files
-verbose: Linting .github/workflows/cad-flow-deploy.yml
-verbose: Using project at C:\work\cf\cloud-run-sandbox-gas
-verbose: Linting .github/workflows/cad-flow.yml
-verbose: Using project at C:\work\cf\cloud-run-sandbox-gas
-verbose: Found 0 parse errors in 3 ms for .github/workflows/cad-flow-deploy.yml
-verbose: Found 0 parse errors in 1 ms for .github/workflows/cad-flow.yml
-verbose: Rule "shellcheck" was disabled: exec: "shellcheck": executable file not found in %PATH%
-verbose: Rule "shellcheck" was disabled: exec: "shellcheck": executable file not found in %PATH%
-verbose: Rule "pyflakes" was disabled: exec: "pyflakes": executable file not found in %PATH%
-verbose: Found total 0 errors in 44 ms for .github/workflows/cad-flow.yml
-verbose: Rule "pyflakes" was disabled: exec: "pyflakes": executable file not found in %PATH%
-verbose: Found total 0 errors in 47 ms for .github/workflows/cad-flow-deploy.yml
-verbose: Found 0 errors in 2 files
-exit=0
+actionlint 1.7.7: .github/workflows/cad-flow.yml, cad-flow-deploy.yml -> 0 errors

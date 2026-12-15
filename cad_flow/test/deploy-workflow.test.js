@@ -41,7 +41,13 @@ test('cloudrun job: WIF auth@v3, deploy-cloudrun@v3 with the right inputs, no ke
   for (const k of ['service: ${{ env.SERVICE }}', 'project_id: ${{ env.PROJECT_ID }}', 'region: ${{ env.REGION }}',
     'image: ${{ env.IMAGE }}', 'no_traffic: ${{ steps.first.outputs.no_traffic }}', 'tag: ${{ steps.first.outputs.tag }}',
     'suffix: ${{ env.SUFFIX }}', 'env_vars_update_strategy: merge']) assert.ok(dep.includes(k), k);
-  for (const v of ['STORE_URL=gs://${{ env.BUCKET }}/cad-flow', 'AUTH_MODE=iam', 'MAX_BODY_MB=32', 'PLATFORM_ADMINS=${{ secrets.GCP_DEPLOY_SA }};']) assert.ok(dep.includes(v), v);
+  for (const v of ['STORE_URL=gs://${{ env.BUCKET }}/cad-flow', 'AUTH_MODE=iam', 'MAX_BODY_MB=32',
+    'PLATFORM_ADMINS=${{ secrets.GCP_DEPLOY_SA }};${{ secrets.CAD_PLATFORM_ADMINS }}']) assert.ok(dep.includes(v), v);
+  // people's addresses only from secrets: the repo is public and Actions prints variable values in the log
+  assert.doesNotMatch(text, /\$\{\{\s*vars\.CAD_PLATFORM_ADMINS\s*\}\}/);
+  assert.match(step(/must be a secret, not a variable/), /if: vars\.CAD_PLATFORM_ADMINS != ''/);
+  // no action still on the deprecated Node 20 runtime
+  assert.doesNotMatch(text, /actions\/(checkout|setup-node)@v4/);
   assert.doesNotMatch(dep, /^\s+timeout:/m, 'the action timeout input is gcloud --timeout: it is set once, in flags');
   assert.match(dep, /--service-account=cad-flow-runtime@/);
   assert.match(dep, /--timeout=300/);

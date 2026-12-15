@@ -52,7 +52,7 @@
   ⑦ deploy-cloudrun@v3       新 revision cad-flow-<suffix>，套用 image、環境變數、標籤、flags
   ⑧ 取得網址                 SVC_URL；CANARY_URL = https://canary---<服務網域>（第一次部署時等於 SVC_URL）
   ⑨ auth@v3（id_token）      取得以服務網址為 audience 的 ID token，內含 email
-  ⑩ smoke test               /healthz → 建立公司 gh-smoke → POST K1.dxf → 必須 HTTP 200 且 verdict = pass
+  ⑩ smoke test               bash cad_flow/tools/smoke.sh：服務必須是私有、/health、DXF 與 DWG 匯入、產出檔案、零件庫、設定、MCP、錯誤對應（詳見第 10 節）
   ⑪ 切換流量                 只在 FIRST_DEPLOY=0 時執行：
                               gcloud run services update-traffic --to-revisions cad-flow-<suffix>=100
   ⑫ 印出部署結果
@@ -70,7 +70,7 @@
 | `no_traffic` | 第 ⑥ 步的輸出 `true` 或 `false` | action 只把字串 `true` 當成真 |
 | `tag` | `canary`，第一次部署為空字串 | 空字串時 action 不會加 `--tag` |
 | `suffix` | `r${run_number}-${run_attempt}-${sha7}` | 加入重試次數，按 Re-run 時才不會撞到已存在的 revision 名稱 |
-| `env_vars` | `STORE_URL`、`MAX_BODY_MB=32`、`AUTH_MODE=iam`、`PLATFORM_ADMINS=<部署 SA>;<CAD_PLATFORM_ADMINS>` | 一行一個。`PLATFORM_ADMINS` 用 `;` 分隔，避免和 action 的逗號分隔衝突 |
+| `env_vars` | `STORE_URL`、`MAX_BODY_MB=32`、`AUTH_MODE=iam`、`PLATFORM_ADMINS=<部署 SA>;<secret CAD_PLATFORM_ADMINS>` | 一行一個。`PLATFORM_ADMINS` 用 `;` 分隔，避免和 action 的逗號分隔衝突 |
 | `env_vars_update_strategy` | `merge` | 改成 `overwrite` 的話，主控台手動設定的變數會被清掉 |
 | `labels` | `app=cad-flow`、`release=<suffix>` | |
 | `flags` | `--service-account=cad-flow-runtime@… --cpu=2 --memory=2Gi --concurrency=4 --timeout=300 --min-instances=0 --max-instances=10 --cpu-boost` | action 不檢查 flags 的內容，直接傳給 `gcloud run deploy` |
@@ -107,7 +107,7 @@ GitHub 端的設定（`gh` 已登入時腳本會自動設定，否則會把值�
 | Secret | `GCP_DEPLOY_SA` | `gh-deployer@<專案>.iam.gserviceaccount.com` |
 | Variable | `GCP_PROJECT_ID` | `<專案>` |
 | Variable | `GCP_REGION` | `asia-east1`（可以不設） |
-| Variable | `CAD_PLATFORM_ADMINS` | 你的 Google 帳號（多個用 `;` 分隔），讓你能建立公司 |
+| **Secret** | `CAD_PLATFORM_ADMINS` | 你的 Google 帳號（多個用 `;` 分隔），讓你能建立公司。必須是 Secret：公開 repo 的 Actions 日誌會印出 Variable |
 | Environment | `production` | 建議在 Settings → Environments 設定 *Required reviewers*，部署前需要人工核准 |
 
 ## 6. 怎麼觸發部署
@@ -172,7 +172,7 @@ Node 的 125 項 = 原本 121 項 + 新增 4 項。紀錄：`docs/runs/node-test
 | WIF 換取憑證 | 需要真實的 GCP 專案和 GitHub OIDC | 第一次執行時看 ② 是否成功 |
 | `deploy-cloudrun@v3` 實際部署 | 同上 | 看 ⑦ 的日誌和 `url` 輸出 |
 | canary 網址格式 | Cloud Run 的 tag 網址是 `https://<tag>---<服務網域>`，測試用的是模擬網址 | ⑧ 會印出 action 的 `url` 輸出，可以對照 |
-| 私有服務的 ID token audience | 用服務網址作為 audience 呼叫 tag 網址 | ⑩ 的 `/healthz` 成功就代表沒問題 |
+| 私有服務的 ID token audience | 用服務網址作為 audience 呼叫 tag 網址 | ⑩ 的 `/health` 成功就代表沒問題 |
 
 ## 8. 沒有改的部分
 

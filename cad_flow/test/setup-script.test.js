@@ -85,7 +85,10 @@ test('re-run on an existing setup creates nothing (idempotent); bindings are re-
   assert.equal(r.status, 0, r.stderr);
   assert.ok(!r.calls.some((c) => / create( |-oidc )/.test(c)), r.calls.filter((c) => /create/.test(c)).join('\n'));
   assert.ok(r.calls.some((c) => /roles\/iam\.workloadIdentityUser/.test(c)));
-  assert.ok(r.calls.some((c) => c === 'gh variable set CAD_PLATFORM_ADMINS -R tomtang12/cloud-run-sandbox-gas --body ops@corp.example;qa@corp.example'));
+  // a secret, not a variable: the deploy log of a public repo prints variables unmasked; an old variable is removed
+  assert.ok(r.calls.some((c) => c === 'gh secret set CAD_PLATFORM_ADMINS -R tomtang12/cloud-run-sandbox-gas --body ops@corp.example;qa@corp.example'));
+  assert.ok(r.calls.some((c) => c === 'gh variable delete CAD_PLATFORM_ADMINS -R tomtang12/cloud-run-sandbox-gas'));
+  assert.ok(!r.calls.some((c) => /^gh variable set CAD_PLATFORM_ADMINS/.test(c)));
 });
 
 test('without a logged-in gh it only prints the values to enter by hand', opts, () => {

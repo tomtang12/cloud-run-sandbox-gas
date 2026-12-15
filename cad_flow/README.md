@@ -87,7 +87,7 @@ Claude Code：repo 根目錄的 `.mcp.json` 提供 `cad-flow`（本機）與 `ca
 
 | 方法 | 路徑 | 角色 |
 |---|---|---|
-| GET | `/healthz` | 不需 |
+| GET | `/health`（本機和 FC 也可以用 `/healthz`；Cloud Run 會自己攔截結尾是 z 的路徑並回 404） | 不需 |
 | GET／PUT | `/v1/companies/:cid` | member 讀；platform 寫 |
 | POST | `/v1/companies/:cid/jobs` | member |
 | GET | `/v1/companies/:cid/jobs/:id`、`…/artifacts/:name` | member |

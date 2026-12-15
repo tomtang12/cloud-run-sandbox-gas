@@ -85,7 +85,7 @@ cat <<EOF
   variable  GCP_PROJECT_ID                 = ${PROJECT_ID}
   variable  GCP_REGION                     = ${REGION}
   variable  CAD_FLOW_BUCKET                = ${BUCKET}
-  variable  CAD_PLATFORM_ADMINS            = ${PLATFORM_ADMINS:-<optional: emails separated by ;>}
+  secret    CAD_PLATFORM_ADMINS            = ${PLATFORM_ADMINS:-<optional: emails separated by ;>}   (secret, not variable: Actions prints variables unmasked)
   environment production                   (Settings -> Environments; add Required reviewers if wanted)
 EOF
 
@@ -96,7 +96,11 @@ if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
   gh variable set GCP_PROJECT_ID -R "$GH_REPO" --body "$PROJECT_ID"
   gh variable set GCP_REGION -R "$GH_REPO" --body "$REGION"
   gh variable set CAD_FLOW_BUCKET -R "$GH_REPO" --body "$BUCKET"
-  [ -n "${PLATFORM_ADMINS:-}" ] && gh variable set CAD_PLATFORM_ADMINS -R "$GH_REPO" --body "$PLATFORM_ADMINS"
+  if [ -n "${PLATFORM_ADMINS:-}" ]; then
+    gh secret set CAD_PLATFORM_ADMINS -R "$GH_REPO" --body "$PLATFORM_ADMINS"
+    # older versions of this script stored it as a variable, which Actions prints unmasked
+    gh variable delete CAD_PLATFORM_ADMINS -R "$GH_REPO" >/dev/null 2>&1 || true
+  fi
   gh api -X PUT "repos/${GH_REPO}/environments/production" >/dev/null
   echo "done: secrets, variables and the production environment are set"
 else

@@ -95,7 +95,7 @@ PROJECT_ID=<PROJECT_ID> REGION=asia-east1 bash cad_flow/deploy.sh
 ```bash
 URL=$(gcloud run services describe cad-flow --region asia-east1 --format 'value(status.url)')
 TOKEN=$(gcloud auth print-identity-token)
-curl -s -H "Authorization: Bearer $TOKEN" $URL/healthz
+curl -s -H "Authorization: Bearer $TOKEN" $URL/health    # 不能用 /healthz：Cloud Run 保留結尾是 z 的路徑，會直接回 404
 
 # 送一個 DXF
 B64=$(base64 -w0 cad_flow/test/fixtures/K1.dxf)
@@ -407,7 +407,7 @@ gcloud builds submit cad_flow --tag $REPO:$TAG
 ```bash
 # 新版先不接流量，用 tag 網址測試
 gcloud run deploy cad-flow --region asia-east1 --image $REPO:$TAG --no-traffic --tag canary
-curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" https://canary---cad-flow-xxxx.a.run.app/healthz
+curl -H "Authorization: Bearer $(gcloud auth print-identity-token)" https://canary---cad-flow-xxxx.a.run.app/health
 # 確認沒問題後切換全部流量
 gcloud run services update-traffic cad-flow --region asia-east1 --to-latest
 # 出問題時立刻切回舊版（約 5 秒）
@@ -454,7 +454,7 @@ STORE_URL=file://$PWD/out/store CADCRAFT_PKG=/path/to/@getcadcraft/mcp node --wa
 | 4 | 執行身分只對這個 bucket 有物件讀寫權限 | 服務帳號 + `storage.objectUser` | RAM 角色，權限限定該 bucket |
 | 5 | 服務不公開；呼叫端已授權 | `run.invoker` | Bearer token 或簽名（3.2 ③） |
 | 6 | `claims/` 已設定 30 天生命週期規則 | 建議 | 建議 |
-| 7 | `GET /healthz` 回 200，K1.dxf smoke test 回 `pass` | ✅ | ✅ |
+| 7 | `GET /health` 回 200（Cloud Run 上不能用 `/healthz`），`tools/smoke.sh` 全部通過 | ✅ | ✅ |
 | 8 | 規則變更前已跑 kbase 53 件回歸（`tools/kbase-verify.js`） | ✅ | ✅ |
 
 ## 6. 目前狀態與限制
@@ -480,7 +480,7 @@ git push tag cad-flow-v*  ──►  test（npm ci → 從 npm 取得 CadCraft �
                                 │     auth@v3（WIF 登入）→ docker build → 推送到 Artifact Registry
                                 │     → deploy-cloudrun@v3（新 revision cad-flow-r<執行次數>-<重試次數>-<sha>，
                                 │       no_traffic + tag canary；第一次部署直接 100 %）
-                                │     → 用 ID token 對 canary 執行 /healthz 和 K1.dxf（必須 pass）
+                                │     → 用 ID token 對 canary 執行 tools/smoke.sh（/health、DXF＋DWG、MCP… 全部功能）
                                 │     → update-traffic --to-revisions <剛測過的 revision>=100
                                 │       （smoke 失敗就停止，舊版繼續服務）
                                 │
@@ -528,7 +528,7 @@ PLATFORM_ADMINS="you@example.com" bash cad_flow/setup-github-cloudrun.sh
 | Variable | `GCP_PROJECT_ID` | `<PROJECT_ID>` |
 | Variable | `GCP_REGION` | `asia-east1`（選填） |
 | Variable | `CAD_FLOW_BUCKET` | 選填，預設為 `<PROJECT_ID>-cad-flow` |
-| Variable | `CAD_PLATFORM_ADMINS` | 選填，平台管理員 email，以 `;` 分隔（部署 SA 一定是平台管理員） |
+| **Secret** | `CAD_PLATFORM_ADMINS` | 選填，平台管理員 email，以 `;` 分隔（部署 SA 一定是平台管理員）。**必須是 Secret，不能是 Variable**：repo 是公開的，Actions 日誌會印出 Variable 的值 |
 
 ```bash
 gh secret set GCP_WORKLOAD_IDENTITY_PROVIDER --body "projects/<NUM>/locations/global/workloadIdentityPools/github/providers/github"
