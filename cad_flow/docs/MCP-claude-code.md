@@ -96,7 +96,7 @@ Windows PowerShell 要改用 `$env:CAD_FLOW_URL="https://..."`。你的 Google �
 
 另外，`test/mcp-stdio.test.js` 也測試「有網址但沒有 gcloud」的情況：server 正常啟動、0 個工具、說明提示 `gcloud auth login`。
 
-整體測試：Node 132 項，有 CadCraft 時全部通過；沒有 CadCraft 時 129 項通過、3 項略過。
+整體測試：Node 133 項，有 CadCraft 時全部通過；沒有 CadCraft 時 130 項通過、3 項略過。
 
 ## 6. 完整讀寫測試（14 個工具，含 Cloud Run）
 

@@ -152,8 +152,8 @@
 
 | 套件 | 結果 |
 |---|---|
-| Node，含 CadCraft | **132/132** 通過 |
-| Node，CI 模式（沒有 CadCraft） | **129 通過、3 略過**（真實 DWG 測試）、0 失敗 |
+| Node，含 CadCraft | **131/131** 通過 |
+| Node，CI 模式（沒有 CadCraft） | **128 通過、3 略過**（真實 DWG 測試）、0 失敗 |
 | `mcp-stdio` + `mcp-fullflow` | 9/9 |
 | 真的 Claude Code CLI：`claude mcp list` | `cad-flow`、`cad-flow-cloudrun` 兩個專案層 server 都有讀到，狀態是 Pending approval，代表檔案有效、等待使用者核准 |
 

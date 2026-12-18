@@ -56,7 +56,7 @@ Prefect（orchestrator/cad_flows.py）      找工作、扇出、只重試暫時
 ```bash
 cd cad_flow
 npm ci
-npm test                                   # 132 項 node:test（沒有 CadCraft 時 3 項真實 DWG 測試會略過）
+npm test                                   # 133 項 node:test（沒有 CadCraft 時 3 項真實 DWG 測試會略過）
 CADCRAFT_PKG=/path/to/@getcadcraft/mcp npm test     # 含真實 DWG 轉換
 
 # Prefect（Python 3.12）
@@ -67,6 +67,11 @@ python -m venv .venv && .venv/bin/pip install -r orchestrator/requirements.txt -
 STORE_URL=file:///tmp/cadflow AUTH_MODE=none node src/server.mjs
 python -m orchestrator.cad_flows --company acme --inbox jobs/ --service http://localhost:8080 --report out/report.json
 python -m orchestrator.cad_flows --company acme --review K11-001 --decision APPROVE --note "舊模具" --service http://localhost:8080
+
+# 逐項驗收（對真實 server 行程；不需要網路或 GCP）
+node tools/verify-routes.mjs               # 26 個路由 × 6 種角色，加上公司隔離、路徑穿越、大小上限、重啟後審核
+node tools/verify-gas.mjs                  # gas/CadImport.js 的每個公開函式
+node tools/mcp-fullflow.mjs                # 14 個 MCP 工具的讀寫
 
 # 圖庫回歸（與獨立參考值比較）
 node tools/kbase-verify.js --dir <dxf 或 dwg 資料夾> --ref _reference.json --out docs/runs/kbase.json

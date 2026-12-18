@@ -40,7 +40,9 @@ function readBody(req) {
     let n = 0;
     req.on('data', (c) => {
       n += c.length;
-      if (n > MAX_BODY) { reject(Object.assign(new Error(`body > ${MAX_BODY} bytes`), { status: 413, code: 'E_TOO_LARGE' })); req.destroy(); } else chunks.push(c);
+      // keep reading and discard the rest: destroying the socket here would lose the 413 (the client sees ECONNRESET
+      // and retries a request that can never succeed)
+      if (n > MAX_BODY) { chunks.length = 0; reject(Object.assign(new Error(`body > ${MAX_BODY} bytes`), { status: 413, code: 'E_TOO_LARGE' })); } else chunks.push(c);
     });
     req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
