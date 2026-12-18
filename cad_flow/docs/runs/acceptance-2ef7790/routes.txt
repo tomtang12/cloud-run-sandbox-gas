@@ -1,0 +1,51 @@
+route x role (none, stranger, member, reviewer, admin, platform)
+  ok   GET    /health                                              200 200 200 200 200 200
+  ok   GET    /healthz                                             200 200 200 200 200 200
+  ok   POST   /mcp                                                 401 200 200 200 200 200
+  ok   GET    /v1/companies/acme                                   401 403 200 200 200 200
+  ok   PUT    /v1/companies/acme                                   401 403 403 403 403 200
+  ok   POST   /v1/companies/acme/jobs                              401 403 200 200 200 200
+  ok   GET    /v1/companies/acme/jobs/J-K1                         401 403 200 200 200 200
+  ok   POST   /v1/companies/acme/jobs/no-such-job/events           401 403 403 404 404 404
+  ok   GET    /v1/companies/acme/jobs/J-K1/artifacts/section.projection.svg 401 403 200 200 200 200
+  ok   GET    /v1/companies/acme/parts                             401 403 200 200 200 200
+  ok   GET    /v1/companies/acme/parts/K1                          401 403 200 200 200 200
+  ok   GET    /v1/companies/acme/assemblies                        401 403 200 200 200 200
+  ok   GET    /v1/companies/acme/assemblies/DOOR-A                 401 403 200 200 200 200
+  ok   GET    /v1/companies/acme/config/part                       401 403 200 200 200 200
+  ok   GET    /v1/companies/acme/config/part/K11                   401 403 200 200 200 200
+  ok   PUT    /v1/companies/acme/config/part/K11?preview=1         401 403 200 200 200 200
+  ok   PUT    /v1/companies/acme/config/part/K11                   401 403 403 403 409 409
+  ok   DELETE /v1/companies/acme/config/part/K11?version=999       401 403 403 403 409 409
+  ok   POST   /v1/companies/acme/config/resolve                    401 403 200 200 200 200
+  ok   POST   /v1/companies/acme/config/recipe/R1/from-dsd?preview=1 401 403 200 200 200 200
+  ok   POST   /v1/companies/acme/config/recipe/R1/from-dsd         401 403 403 403 409 409
+  ok   GET    /v1/config/flow                                      401 200 200 200 200 200
+  ok   GET    /v1/config/flow/default                              401 200 200 200 200 200
+  ok   PUT    /v1/config/flow/default?preview=1                    401 200 200 200 200 200
+  ok   PUT    /v1/config/flow/default                              401 403 403 403 403 409
+  ok   DELETE /v1/config/flow/default?version=999                  401 403 403 403 403 409
+company isolation, input and limits
+  ok   admin of acme reads beta -> 403
+  ok   admin of acme reads beta/parts -> 403
+  ok   admin of acme reads beta/jobs/x -> 403
+  ok   admin of acme reads beta/config/part -> 403
+  ok   artifact section.jscad.js -> 200 text/javascript; charset=utf-8
+  ok   artifact section.projection.svg -> 200 image/svg+xml
+  ok   artifact section.verify.json -> 200 application/json; charset=utf-8
+  ok   artifact summary.json -> 200 application/json; charset=utf-8
+  ok   artifact path traversal ..%2Fstate.json -> 400 E_INPUT_SCHEMA
+  ok   artifact path traversal ..%2F..%2F..%2Fcompany.json -> 400 E_INPUT_SCHEMA
+  ok   artifact path traversal ..%2F..%2F..%2F..%2Fbeta%2Fcompany.json -> 400 E_INPUT_SCHEMA
+  ok   artifact path traversal ..%5C..%5C..%5Ccompany.json -> 400 E_INPUT_SCHEMA
+  ok   removed route /v1/jobs -> 404
+  ok   invalid JSON -> 400
+  ok   job without length -> 400 E_INPUT_SCHEMA
+  ok   garbage drawing is a final failure (422, not retried) -> 422 E_UNKNOWN_DWG_PATTERN
+  ok   body over MAX_BODY_MB -> 413
+pause on instance 1, restart, approve on instance 2
+  ok   K11 waits for review -> 202 awaitingReview
+  ok   state survives the restart -> awaitingReview
+  ok   two APPROVE at once: exactly one wins -> 200 + 404
+  ok   K11 is in the library -> K1,K11,K9
+routes: 26 x 6 roles = 156 requests, 21 more checks, 0 failed

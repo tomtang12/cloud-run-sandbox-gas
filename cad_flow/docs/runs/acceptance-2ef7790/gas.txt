@@ -1,0 +1,10 @@
+  ok   cadHealth -> ok true
+  ok   cadImportFromDrive K1 -> 200 pass 0.706954 kg/m
+  ok   cadImportFromDrive K11 -> 202 awaitingReview {"section":["V_CAVITY_ZERO_WALL"]}
+  ok   cadJobStatus -> awaitingReview
+  ok   cadReview APPROVE -> done, note "ok (apps-script: user@corp.example)"
+  ok   cadImportAssemblyFromDrive, two drawings -> 200 huge_assembly_multi_dwg pass
+  ok   cadImportAssemblyFromDrive, one sheet of 62 parts -> 422 failed {"dwgs":1,"cachedDwgs":0,"parts":62,"pass":52,"review":4,"fail":0,"error":6,"excluded":0}
+  ok   cadConfigResolve -> 08452b415fe4d8bc
+  ok   missing company is a clear error -> companyId missing: pass opts.companyId or set Script Property CAD_FLOW_COMPANY.
+gas: 9 checks, 0 failed

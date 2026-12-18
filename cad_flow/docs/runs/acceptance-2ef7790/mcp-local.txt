@@ -1,0 +1,47 @@
+cad-flow MCP full flow: local (company mcp-e2e, run v2, dwg 1)
+  ok   initialize               cad-flow 0.1.0
+  ok   tools/list               14 tools
+  ok   cadflow_app_info         app 0.1.0, auth none, store memory:
+  ok   cadflow_job_run          K1.dxf -> done/pass, 0.706954 kg/m, area 261.903613 mm2
+  ok   cadflow_job_run          K1.dwg -> pass, converted from dwg (CadCraft)
+  ok   cadflow_job_run          K11.dxf -> awaitingReview
+  ok   cadflow_job_get          history processing>assembling>awaitingReview
+  ok   cadflow_job_review       APPROVE -> done, by dev@local
+  ok   cadflow_job_review       second APPROVE -> E_NOT_FOUND (no double review)
+  ok   cadflow_parts_list       K1,K11
+  ok   cadflow_part_get         K1 latest pass, history 2
+  ok   cadflow_part_get         NOPE -> E_NOT_FOUND
+  ok   cadflow_config_list      company part settings: []
+  ok   cadflow_config_list      global rules: []
+  ok   cadflow_config_get       company rules/verify: inherited ff700214c49208ed0760491fa69cad07b12956b602e3b482c319a3489f47664f
+  ok   cadflow_config_set       global flow preview: valid (nothing written)
+  ok   cadflow_config_resolve   configSetHash 03153b8c64af1470
+  ok   cadflow_job_run          K11.dxf (2nd job) -> awaitingReview, kept open for the drift check
+  ok   cadflow_config_get       part/K11 version "0"
+  ok   cadflow_config_set       part K11 preview: valid, nothing written
+  ok   cadflow_config_set       unknown rule V_NOT_A_RULE -> E_CONFIG_INVALID
+  ok   cadflow_config_set       part K11 written, version 43
+  ok   cadflow_config_set       stale version -> E_CONFLICT (optimistic lock)
+  ok   cadflow_config_resolve   configSetHash 03153b8c64af1470 -> 8558b0e9bb8182c0
+  ok   cadflow_job_run          K11.dxf with the part setting -> done/pass (setting in effect)
+  ok   cadflow_job_review       APPROVE after a setting changed -> E_MODULE_DRIFT
+  ok   cadflow_job_review       REJECT allowDrift -> rejected
+  ok   cadflow_config_delete    stale version -> E_CONFLICT
+  ok   cadflow_config_delete    part K11 deleted (back to company rules)
+  ok   cadflow_recipe_from_dsd  preview: 4 instances (stile_L,stile_R,rail_top,rail_bot)
+  ok   cadflow_recipe_from_dsd  written, version 56
+  ok   cadflow_config_list      recipes [DOOR-E2E]
+  ok   cadflow_config_get       recipe DOOR-E2E read back, version 56
+  ok   cadflow_config_resolve   with recipe: configSetHash 6ae31b1abb5542d6
+  ok   cadflow_job_run          assembly DOOR-E2E (K1x2 + K9x2) -> pass, total 2.94633 kg (K1 1.413908 + K9 1.532422)
+  ok   cadflow_job_run          BOM with missing K77 -> failed A_BOM_MISSING
+  ok   cadflow_assemblies_list  DOOR-E2E
+  ok   cadflow_assembly_get     DOOR-E2E latest pass, history 1
+  ok   cadflow_job_get          unknown job -> E_NOT_FOUND
+  ok   cadflow_parts_list       bad company id -> E_INPUT_SCHEMA
+  ok   cadflow_job_run          missing file path -> E_INPUT_SCHEMA
+  ok   cadflow_config_delete    recipe DOOR-E2E deleted
+  ok   cadflow_config_get       global flow unchanged
+
+  calls per tool: app_info 1, config_get 7, job_run 8, job_get 2, job_review 4, parts_list 2, part_get 2, config_list 3, config_set 5, config_resolve 3, config_delete 3, recipe_from_dsd 2, assemblies_list 1, assembly_get 1
+cad-flow MCP full flow: all 43 checks passed (14/14 tools, 44 calls)

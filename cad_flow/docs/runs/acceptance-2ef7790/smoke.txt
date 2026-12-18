@@ -1,0 +1,17 @@
+cad-flow smoke: http://127.0.0.1:18942 (company gh-smoke, run v2, dwg 1)
+  ok   GET /health: app 0.1.0, dwg engine cadcraft
+  ok   company gh-smoke created / read
+  ok   job K1.dxf: pass, 0.706954 kg/m, area 261.903613 mm2
+  ok   job K1.dwg (CadCraft): pass, from dwg
+  ok   GET job: processing>assembling>persisting>done
+  ok   artifact section.projection.svg (5652 bytes)
+  ok   library: parts K1, K1 latest pass
+  ok   assemblies list
+  ok   config resolve: configSetHash 08452b415fe4d8bc, rules ff700214c49208ed
+  ok   config preview (nothing written)
+  ok   MCP initialize: cad-flow 0.1.0
+  ok   MCP tools/list: 14 tools
+  ok   MCP cadflow_app_info: auth iam, store memory:
+  ok   MCP cadflow_parts_list: K1 present
+  ok   errors: unknown job 404, bad company id 400
+cad-flow smoke: all 15 checks passed

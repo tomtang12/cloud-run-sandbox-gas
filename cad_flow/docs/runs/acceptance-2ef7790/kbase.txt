@@ -1,0 +1,24 @@
+{
+  "sheet": "Kbase.dwg",
+  "ms": 8577,
+  "status": "failed",
+  "error": "E_UNKNOWN_DWG_PATTERN",
+  "counts": {
+    "dwgs": 1,
+    "cachedDwgs": 0,
+    "parts": 62,
+    "pass": 52,
+    "review": 4,
+    "fail": 0,
+    "error": 6,
+    "excluded": 0
+  },
+  "errors": [
+    "sheet.R2C12 H12: E_UNKNOWN_DWG_PATTERN",
+    "sheet.R2C4 K1L: E_UNKNOWN_DWG_PATTERN",
+    "sheet.R2C9 GS-h型間距軌道: E_UNKNOWN_DWG_PATTERN",
+    "sheet.R3C10: E_UNKNOWN_DWG_PATTERN",
+    "sheet.R3C13 落地平貼上三軌: E_UNKNOWN_DWG_PATTERN",
+    "sheet.R5C3: E_UNKNOWN_DWG_PATTERN"
+  ]
+}
