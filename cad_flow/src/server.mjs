@@ -29,7 +29,7 @@ const { createRuntime } = require('./runner.js');
 const { createStore } = require('./store/index.js');
 const { pkgDir } = require('./dwg.js');
 const { createApi } = require('./api.js');
-const { createAuthz, identityOf } = require('./authz.js');
+const { createAuthz, identityOf, testCerts } = require('./authz.js');
 const { handleMcp } = require('./mcp.js');
 
 const MAX_BODY = Number(process.env.MAX_BODY_MB || 32) * 1024 * 1024;
@@ -87,6 +87,7 @@ export function createServer(opts = {}) {
     configTtlMs: opts.configTtlMs ?? (process.env.CONFIG_TTL_MS !== undefined ? Number(process.env.CONFIG_TTL_MS) : 10000),
   });
   const mode = authModeOf(opts.authMode);
+  testCerts(); // refuses to start with test keys on a hosted runtime
   const authz = createAuthz({ mode, platformAdmins: opts.platformAdmins || (process.env.PLATFORM_ADMINS || '').split(/[;,\s]+/), runtime: rt, ttlMs: opts.configTtlMs ?? 10000 });
   const api = createApi({ runtime: rt, authz });
   const version = rt.versions.app;
@@ -130,7 +131,7 @@ export function createServer(opts = {}) {
     try {
       const route = routes.find(([meth, re]) => meth === req.method && re.test(url.pathname));
       if (!route) throw Object.assign(new Error(`${req.method} ${url.pathname}`), { status: 404, code: 'E_NOT_FOUND' });
-      who = HEALTH.has(url.pathname) ? null : identityOf(req.headers, mode);
+      who = HEALTH.has(url.pathname) ? null : await identityOf(req.headers, mode);
       const r = await route[2](req, url.pathname.match(route[1]), who, url);
       status = r.status || 200;
       if (r.body === null) { res.writeHead(status); res.end(); } else {

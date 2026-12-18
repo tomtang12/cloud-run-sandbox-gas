@@ -107,7 +107,7 @@ test('placeholder CAD_FLOW_URL: starts, no tools, tells the user what to set (Cl
 });
 
 test('real CAD_FLOW_URL but no gcloud / not logged in: still starts, no tools, says how to fix (not a failed server)', async () => {
-  const c = spawnServer({ CAD_FLOW_URL: 'https://cad-flow-test.a.run.app', CAD_FLOW_TOKEN: '', PATH: path.join(os.tmpdir(), 'no-gcloud-here') });
+  const c = spawnServer({ CAD_FLOW_URL: 'https://cad-flow-test.a.run.app', CAD_FLOW_TOKEN: '', PATH: path.join(os.tmpdir(), 'no-gcloud-here'), LOCALAPPDATA: path.join(os.tmpdir(), 'no-gcloud-here') });
   try {
     const init = await c.request('initialize', { protocolVersion: '2025-06-18' });
     assert.equal(init.result.serverInfo.name, 'cad-flow-cloudrun');

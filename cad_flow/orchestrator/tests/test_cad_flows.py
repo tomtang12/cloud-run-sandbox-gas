@@ -62,7 +62,7 @@ def service(monkeypatch):
     svc = FakeService()
 
     def factory(base: str, auth: bool) -> httpx.Client:
-        headers = {"Authorization": f"Bearer {cad_flows.TOKEN_FN(base)}"} if auth else {}
+        headers = cad_flows.auth_headers(cad_flows.TOKEN_FN(base)) if auth else {}
         return httpx.Client(base_url=base, headers=headers, transport=httpx.MockTransport(svc.handler))
 
     monkeypatch.setattr(cad_flows, "CLIENT_FACTORY", factory)

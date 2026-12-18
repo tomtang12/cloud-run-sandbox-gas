@@ -80,8 +80,9 @@ const tubeDxf = (code, w, h, t = 2) => dxf(tube(code, w, h, t));
 // exact area of tube(): what the importer must report
 const tubeArea = (w, h, t = 2) => w * h - (w - 2 * t) * (h - 2 * t);
 
-// a Cloud Run-forwarded ID token as the service sees it: header.payload (signature already checked by Google)
-const idToken = (email) => `Bearer ${Buffer.from('{"alg":"RS256"}').toString('base64url')}.${Buffer.from(JSON.stringify({ email, sub: '1234567890' })).toString('base64url')}.sig`;
+// Authorization header with a signed test ID token (the service verifies the signature itself)
+const { signToken } = require('../tools/test-token.js');
+const idToken = (email) => `Bearer ${signToken(email)}`;
 
 const kbaseSheet = () => require('zlib').gunzipSync(fs.readFileSync(path.join(FIX, 'Kbase.dxf.gz'))).toString('utf8');
 

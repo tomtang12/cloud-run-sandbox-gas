@@ -30,10 +30,13 @@ function cadCompany_(companyId) {
 
 function cadFetch_(method, path, body) {
   var base = getCadFlowUrl_();
+  var headers = CloudRunAuth_.getAuthHeaders_(base);
+  // Cloud Run strips the signature from Authorization; cad-flow verifies this copy itself
+  if (headers["Authorization"]) headers["X-Cad-Id-Token"] = headers["Authorization"].replace(/^Bearer /, "");
   var options = {
     method: method,
     contentType: "application/json",
-    headers: CloudRunAuth_.getAuthHeaders_(base),
+    headers: headers,
     muteHttpExceptions: true
   };
   if (body) options.payload = JSON.stringify(body);

@@ -59,10 +59,15 @@ CLIENT_FACTORY: Callable[[str, bool], httpx.Client] | None = None
 TOKEN_FN: Callable[[str], str] = fetch_id_token
 
 
+def auth_headers(token: str) -> dict[str, str]:
+    """Authorization is for Cloud Run IAM (which strips its signature); cad-flow verifies X-Cad-Id-Token itself."""
+    return {"Authorization": f"Bearer {token}", "X-Cad-Id-Token": token}
+
+
 def make_client(service: str, auth: bool) -> httpx.Client:
     if CLIENT_FACTORY:
         return CLIENT_FACTORY(service, auth)
-    headers = {"Authorization": f"Bearer {TOKEN_FN(service)}"} if auth else {}
+    headers = auth_headers(TOKEN_FN(service)) if auth else {}
     return httpx.Client(base_url=service, headers=headers, timeout=httpx.Timeout(300.0, connect=10.0))
 
 

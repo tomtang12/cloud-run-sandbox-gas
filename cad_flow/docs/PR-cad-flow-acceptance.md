@@ -100,7 +100,7 @@
 | 真正的 Apps Script 環境 | 這次用模擬的 Google 服務，HTTP 是真的 | 在 GAS 編輯器執行 `cadHealth()` |
 | 阿里雲 FC | 沒有部署過 | 要用時再測 |
 
-本機的 IAM 測試用的是測試 token。token 簽章由 Cloud Run 檢查，cad-flow 不會自己驗證，所以**不能**把 `AUTH_MODE=iam` 的容器直接公開。
+本機的 IAM 測試用的是測試金鑰簽的 token。從 v0.2.3 起，cad-flow 會自己驗證 ID token 的 Google 簽章、issuer、audience 和期限（`X-Cad-Id-Token` 標頭），不再相信 Cloud Run 轉來的 `Authorization` 內容。
 
 ## 已知問題（不影響合併）
 

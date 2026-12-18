@@ -66,13 +66,20 @@ export function localHandler(env = process.env) {
 }
 
 // ---------------------------------------------------------------- proxy: forward to a running service
+// gcloud from PATH, or from its default Windows folder: a Claude Code started before the install has the old PATH
+export function gcloudCommand(env = process.env, { platform = process.platform, exists = fs.existsSync } = {}) {
+  if (platform !== 'win32') return 'gcloud';
+  const onPath = (env.PATH || env.Path || '').split(';').some((d) => d && exists(path.join(d, 'gcloud.cmd')));
+  const file = path.join(env.LOCALAPPDATA || '', 'Google', 'Cloud SDK', 'google-cloud-sdk', 'bin', 'gcloud.cmd');
+  return !onPath && env.LOCALAPPDATA && exists(file) ? `"${file}"` : 'gcloud.cmd';
+}
 export function proxyHandler(env = process.env, { fetchFn = fetch, tokenFn, now = Date.now } = {}) {
   const base = env.CAD_FLOW_URL.replace(/\/+$/, '');
   let tok = null;
   const token = () => {
     if (env.CAD_FLOW_TOKEN) return env.CAD_FLOW_TOKEN;
     if (tok && now() - tok.at < 45 * 60 * 1000) return tok.v;
-    const v = tokenFn ? tokenFn() : execFileSync(process.platform === 'win32' ? 'gcloud.cmd' : 'gcloud', ['auth', 'print-identity-token'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' }).trim();
+    const v = tokenFn ? tokenFn() : execFileSync(gcloudCommand(env), ['auth', 'print-identity-token'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' }).trim();
     tok = { v, at: now() };
     return v;
   };
@@ -86,12 +93,19 @@ export function proxyHandler(env = process.env, { fetchFn = fetch, tokenFn, now 
       if (['initialize', 'tools/list', 'ping'].includes(msg.method)) return unconfiguredHandler(base, `${why}。修好後重新啟動 Claude Code（/mcp）。`)(msg);
       return toolErrorOrRpc(msg, Object.assign(new Error(why), { code: 'E_UNAUTHENTICATED' }));
     }
-    const r = await fetchFn(`${base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${auth}` }, body: JSON.stringify(msg) });
+    const r = await fetchFn(`${base}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${auth}`, 'x-cad-id-token': auth }, body: JSON.stringify(msg) });
     if (r.status === 202 || msg.id === undefined) return null;
     const text = await r.text();
-    try { return JSON.parse(text); } catch {
-      return toolErrorOrRpc(msg, Object.assign(new Error(`HTTP ${r.status}: ${text.slice(0, 200)}`), { code: r.status === 401 ? 'E_UNAUTHENTICATED' : r.status === 403 ? 'E_FORBIDDEN' : 'E_UPSTREAM' }));
+    let body = null;
+    try { body = JSON.parse(text); } catch { /* HTML from the Cloud Run edge */ }
+    if (body && body.jsonrpc) return body;
+    // not JSON-RPC: refused before the MCP handler. Passing it on as is has no id, so the client would wait forever
+    const err = (body && body.error) || {};
+    const why = `HTTP ${r.status}: ${err.message || text.slice(0, 200)}`;
+    if ((r.status === 401 || r.status === 403) && ['initialize', 'tools/list', 'ping'].includes(msg.method)) {
+      return unconfiguredHandler(base, `服務拒絕這個帳號的 ID token（${why}）。`)(msg);
     }
+    return toolErrorOrRpc(msg, Object.assign(new Error(why), { code: err.code || (r.status === 401 ? 'E_UNAUTHENTICATED' : r.status === 403 ? 'E_FORBIDDEN' : 'E_UPSTREAM') }));
   };
 }
 // a failed tools/call is a tool result the agent can read; anything else is a JSON-RPC error

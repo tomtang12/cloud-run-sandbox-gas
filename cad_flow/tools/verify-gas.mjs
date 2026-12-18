@@ -10,14 +10,14 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FIX = path.join(ROOT, 'test', 'fixtures');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cadflow-gas-'));
-const b64u = (s) => Buffer.from(s).toString('base64url');
-const auth = `Bearer ${b64u('{"alg":"RS256"}')}.${b64u('{"email":"owner@corp.example","sub":"1"}')}.sig`;
+const auth = `Bearer ${createRequire(import.meta.url)('./test-token.js').signToken('owner@corp.example')}`;
 const port = await new Promise((r) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
 const url = `http://127.0.0.1:${port}`;
 const child = spawn(process.execPath, [path.join(ROOT, 'src', 'server.mjs')], { stdio: 'ignore', env: { ...process.env, PORT: String(port), STORE_URL: 'memory:', AUTH_MODE: 'iam', PLATFORM_ADMINS: 'owner@corp.example' } });

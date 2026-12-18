@@ -10,7 +10,7 @@ const { spawn } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'tools', 'mcp-fullflow.mjs');
-const jwt = (email) => `${Buffer.from('{"alg":"RS256"}').toString('base64url')}.${Buffer.from(JSON.stringify({ email, sub: '7' })).toString('base64url')}.sig`;
+const { signToken: jwt } = require('../tools/test-token.js');
 const OWNER = 'owner@corp.example';
 const DWG = require('../src/dwg.js').pkgDir() ? '1' : '0'; // proxy mode defaults to 1 (Cloud Run has CadCraft)
 

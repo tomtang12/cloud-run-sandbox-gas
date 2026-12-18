@@ -33,7 +33,7 @@ fail() { printf '  FAIL %s\n' "$*" >&2; [ -s "$TMP/body" ] && { head -c 2000 "$T
 # req METHOD PATH [json-file] -> $CODE, body in $TMP/body
 req() {
   local args=(-sS -o "$TMP/body" -w '%{http_code}' -X "$1")
-  [ -n "${TOKEN:-}" ] && args+=(-H "Authorization: Bearer $TOKEN")
+  [ -n "${TOKEN:-}" ] && args+=(-H "Authorization: Bearer $TOKEN" -H "X-Cad-Id-Token: $TOKEN")
   [ -n "${3:-}" ] && args+=(-H 'content-type: application/json' --data-binary "@$3")
   CODE=$(curl "${args[@]}" "$BASE_URL$2") || CODE=000
 }
@@ -56,6 +56,16 @@ js 'b.ok === true' >/dev/null || fail "health not ok"
 dwg=$(js 'b.dwg') || true
 ok "GET /health: app $(js 'b.versions && b.versions.app' || echo '?'), dwg engine ${dwg:-?}"
 if [ "$SMOKE_DWG" = 1 ] && [ "$dwg" != cadcraft ]; then fail "DWG engine missing in the image (dwg=$dwg)"; fi
+
+# 2b. a token whose signature does not verify must never name the caller, even behind a valid Cloud Run token
+if [ -n "${TOKEN:-}" ]; then
+  FORGED="${TOKEN%.*}.AAAA"
+  for H in "X-Cad-Id-Token: $FORGED" "Authorization: Bearer $FORGED"; do
+    CODE=$(curl -sS -o "$TMP/body" -w '%{http_code}' -H "X-Serverless-Authorization: Bearer $TOKEN" -H "$H" "$BASE_URL/v1/config/flow") || CODE=000
+    [ "$CODE" = 401 ] || fail "forged ${H%%:*} accepted: HTTP $CODE"
+  done
+  ok "forged ID token refused -> 401"
+fi
 
 # 3. company (platform admin)
 printf '{"name":"Smoke test","members":{}}' > "$TMP/company.json"
@@ -87,7 +97,7 @@ fi
 req GET "/v1/companies/$COMPANY/jobs/$J1"; expect 200 "GET job"
 js "b.state.status === 'done'" >/dev/null || fail "job state not done"
 ok "GET job: $(js 'b.state.history.map(h=>h.state).join(">")')"
-CT=$(curl -sS -o "$TMP/svg" -w '%{content_type}' ${TOKEN:+-H "Authorization: Bearer $TOKEN"} "$BASE_URL/v1/companies/$COMPANY/jobs/$J1/artifacts/section.projection.svg") || CT=
+CT=$(curl -sS -o "$TMP/svg" -w '%{content_type}' ${TOKEN:+-H "Authorization: Bearer $TOKEN" -H "X-Cad-Id-Token: $TOKEN"} "$BASE_URL/v1/companies/$COMPANY/jobs/$J1/artifacts/section.projection.svg") || CT=
 case "$CT" in image/svg+xml*) grep -q '<svg' "$TMP/svg" && ok "artifact section.projection.svg ($(wc -c < "$TMP/svg") bytes)" || fail "svg body";; *) fail "artifact content-type '$CT'";; esac
 
 # 7. library

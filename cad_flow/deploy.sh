@@ -5,9 +5,9 @@
 #   [CADCRAFT_PKG=/path/to/@getcadcraft/mcp | CADCRAFT_VERSION=0.13.0] bash cad_flow/deploy.sh
 #   [PLATFORM_ADMINS="ops@corp.com;ci-deploy@proj.iam.gserviceaccount.com"]  (default: your gcloud account)
 #
-# The service runs AUTH_MODE=iam: Cloud Run verifies the ID token, cad-flow reads the email and checks the caller's
+# The service runs AUTH_MODE=iam: cad-flow verifies the ID token in X-Cad-Id-Token, reads the email and checks the caller's
 # role in companies/<id>/company.json. A platform admin creates each company first:
-#   curl -X PUT -H "Authorization: Bearer $(gcloud auth print-identity-token)" -d '{"name":"ACME","members":{"qa@acme.com":"reviewer"}}' $URL/v1/companies/acme
+#   T=$(gcloud auth print-identity-token); curl -X PUT -H "Authorization: Bearer $T" -H "X-Cad-Id-Token: $T" -d '{"name":"ACME","members":{"qa@acme.com":"reviewer"}}' $URL/v1/companies/acme
 #
 # Creates (idempotent): the bucket (uniform access, public access prevention),
 # a runtime service account with roles/storage.objectUser on that bucket ONLY, and a private Cloud Run service.

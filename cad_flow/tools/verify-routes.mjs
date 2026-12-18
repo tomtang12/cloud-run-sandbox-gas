@@ -8,12 +8,13 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FIX = path.join(ROOT, 'test', 'fixtures');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cadflow-routes-'));
-const b64u = (s) => Buffer.from(s).toString('base64url');
-const token = (email) => `Bearer ${b64u('{"alg":"RS256"}')}.${b64u(JSON.stringify({ email, sub: email }))}.sig`;
+const { signToken } = createRequire(import.meta.url)('./test-token.js');
+const token = (email) => `Bearer ${signToken(email, { sub: email })}`;
 const ROLES = ['none', 'stranger', 'member', 'reviewer', 'admin', 'platform'];
 const mail = (r) => `${r}@corp.example`;
 const src = (f) => ({ name: f, base64: fs.readFileSync(path.join(FIX, f)).toString('base64') });

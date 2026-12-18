@@ -86,7 +86,7 @@ PROJECT_ID=<PROJECT_ID> REGION=asia-east1 bash cad_flow/deploy.sh
 | `min-instances` | 0 | 閒置時不收費 |
 | `--cpu-boost` | 開啟 | 縮短冷啟動 |
 | `STORE_URL` | `gs://<bucket>/cad-flow` | 狀態存放位置 |
-| `AUTH_MODE` | `iam` | 從 Cloud Run 已驗證的 ID token 讀出呼叫者，再依公司角色授權 |
+| `AUTH_MODE` | `iam` | 服務自己驗證 `X-Cad-Id-Token` 的 Google 簽章、audience 和期限，再依公司角色授權 |
 | `PLATFORM_ADMINS` | 執行 deploy.sh 的 gcloud 帳號 | 平台管理員（`;` 分隔）：建立公司、寫 global 設定 |
 | `CONFIG_TTL_MS` | `10000` | 設定快取秒數；resume 一律讀最新版 |
 
@@ -101,11 +101,11 @@ curl -s -H "Authorization: Bearer $TOKEN" $URL/health    # 不能用 /healthz：
 B64=$(base64 -w0 cad_flow/test/fixtures/K1.dxf)
 printf '{"jobId":"smoke-1","material":"AL6063-T5","length":1000,"declared":{"kgPerM":0.707},"sources":{"section":{"name":"K1.dxf","base64":"%s"}}}' "$B64" > job.json
 # 先由平台管理員（PLATFORM_ADMINS，預設是執行 deploy.sh 的 gcloud 帳號）建立公司與成員
-curl -s -X PUT -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+curl -s -X PUT -H "Authorization: Bearer $TOKEN" -H "X-Cad-Id-Token: $TOKEN" -H 'content-type: application/json' \
   -d '{"name":"ACME","members":{"qa@acme.com":"reviewer","dev@acme.com":"member"}}' $URL/v1/companies/acme
-curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' --data-binary @job.json $URL/v1/companies/acme/jobs
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "X-Cad-Id-Token: $TOKEN" -H 'content-type: application/json' --data-binary @job.json $URL/v1/companies/acme/jobs
 # 預期：HTTP 200，內容包含 "verdict":"pass"
-curl -s -H "Authorization: Bearer $TOKEN" $URL/v1/companies/acme/jobs/smoke-1/artifacts/section.projection.svg
+curl -s -H "Authorization: Bearer $TOKEN" -H "X-Cad-Id-Token: $TOKEN" $URL/v1/companies/acme/jobs/smoke-1/artifacts/section.projection.svg
 ```
 
 ### 2.3 授權呼叫者
@@ -549,7 +549,7 @@ gh variable set GCP_REGION --body "asia-east1"
 
 ```bash
 URL=$(gcloud run services describe cad-flow --region asia-east1 --format 'value(status.url)')
-curl -X PUT -H "Authorization: Bearer $(gcloud auth print-identity-token)" -H 'content-type: application/json' \
+curl -X PUT -H "Authorization: Bearer $(gcloud auth print-identity-token)" -H "X-Cad-Id-Token: $(gcloud auth print-identity-token)" -H 'content-type: application/json' \
   -d '{"name":"ACME","members":{"qa@acme.com":"reviewer","dev@acme.com":"member"}}' $URL/v1/companies/acme
 ```
 

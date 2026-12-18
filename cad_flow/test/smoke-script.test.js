@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SMOKE = path.join(ROOT, 'tools', 'smoke.sh').replace(/\\/g, '/');
 const haveBash = (() => { const r = spawnSync('bash', ['-c', 'command -v curl >/dev/null && echo ok'], { encoding: 'utf8' }); return r.status === 0 && r.stdout.trim() === 'ok'; })();
 const opts = { skip: !haveBash && 'bash / curl not available' };
-const jwt = (email) => `${Buffer.from('{"alg":"RS256"}').toString('base64url')}.${Buffer.from(JSON.stringify({ email, sub: '42' })).toString('base64url')}.sig`;
+const { signToken: jwt } = require('../tools/test-token.js');
 const ADMIN = 'gh-deployer@p1.iam.gserviceaccount.com';
 
 const freePort = () => new Promise((res) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
